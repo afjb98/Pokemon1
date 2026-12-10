@@ -9,13 +9,13 @@
     "code": "BS",
     "tcgdexId": "base1",
     "en": "Base Set",
-    "de": "Grundset"
+    "de": "Basis-Set (Base Set)"
   },
   "1525": {
     "code": "JU",
     "tcgdexId": "base2",
     "en": "Jungle",
-    "de": "Dschungel"
+    "de": "Dschungel (Jungle)"
   },
   "1526": {
     "code": "FO",
@@ -27,7 +27,7 @@
     "code": "B2",
     "tcgdexId": "base4",
     "en": "Base Set 2",
-    "de": null
+    "de": "Basis-Set 2 (Base Set 2)"
   },
   "1528": {
     "code": "RO",
@@ -57,19 +57,19 @@
     "code": "N2",
     "tcgdexId": "neo2",
     "en": "Neo Discovery",
-    "de": "Neo Entdeckung"
+    "de": "Neo Entdeckung (Neo Discovery)"
   },
   "1533": {
     "code": "N3",
     "tcgdexId": "neo3",
     "en": "Neo Revelation",
-    "de": "Neo Revelation"
+    "de": "Neo Offenbarung (Neo Revelation)"
   },
   "1534": {
     "code": "N4",
     "tcgdexId": "neo4",
     "en": "Neo Destiny",
-    "de": "Neo Destiny"
+    "de": "Neo Schicksal (Neo Destiny)"
   },
   "1535": {
     "code": "LC",
@@ -979,7 +979,7 @@
     "code": "CEL",
     "tcgdexId": "cel25",
     "en": "Celebrations",
-    "de": "Celebrations"
+    "de": "Celebrations (25 Jahre Jubil?um)"
   },
   "4350": {
     "code": "ADV",
@@ -1532,7 +1532,7 @@
     "code": "30C",
     "tcgdexId": "30th-c",
     "en": "30th Classic Collection",
-    "de": null
+    "de": "30 Jahre: Klassische Sammlung (30th Jubil?um)"
   },
   "6673": {
     "code": "BST",
@@ -1543,7 +1543,7 @@
     "code": "DLR",
     "tcgdexId": "me06",
     "en": "Delta Reign",
-    "de": null
+    "de": "Delta-Herrschaft (Delta Reign)"
   },
   "6928": {
     "code": "SV",

@@ -423,7 +423,17 @@ async function run() {
 
   // Build sets_index.json for the Set-Checkliste / Master-Set view
   const DE_SET_ALIASES = {
-    me06: 'Delta-Herrschaft (Delta Reign)'
+    '30th-c': '30 Jahre: Klassische Sammlung (30th Jubiläum)',
+    me06: 'Delta-Herrschaft (Delta Reign)',
+    cel25: 'Celebrations (25 Jahre Jubiläum)',
+    base1: 'Basis-Set (Base Set)',
+    base2: 'Dschungel (Jungle)',
+    base3: 'Fossil',
+    base4: 'Basis-Set 2 (Base Set 2)',
+    neo1: 'Neo Genesis',
+    neo2: 'Neo Entdeckung (Neo Discovery)',
+    neo3: 'Neo Offenbarung (Neo Revelation)',
+    neo4: 'Neo Schicksal (Neo Destiny)'
   };
   const setsIndex = Object.entries(expansionMap)
     .filter(([, info]) => info && info.tcgdexId && !/^tk-/i.test(info.tcgdexId))

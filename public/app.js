@@ -1132,7 +1132,7 @@ async function ensureStaticCatalogLoaded() {
   if (staticCatalogItems) return staticCatalogItems;
   if (staticCatalogLoadingPromise) return staticCatalogLoadingPromise;
   staticCatalogLoadingPromise = (async () => {
-    const res = await fetch(`./data/catalog_compact.json?d=${new Date().toISOString().slice(0, 10)}`);
+    const res = await fetch(`./data/catalog_compact.json?v=54&d=${new Date().toISOString().slice(0, 10)}`);
     const data = await res.json();
     staticCatalogItems = data.items || [];
     return staticCatalogItems;
@@ -2149,10 +2149,63 @@ function renderChart() {
   });
 }
 
+const DE_SEARCH_TOKEN_ALIASES = [
+  [/^30[-.]?(?:j[aä]hr\w*|jahre?|jubil\w*)$/i, ['30th', '30c', '30 jahre', 'anniversary', 'celebration']],
+  [/^25[-.]?(?:j[aä]hr\w*|jahre?|jubil\w*)$/i, ['25th', 'celebrations', 'cel', 'anniversary']],
+  [/^(?:j[aä]hr\w*|jahre?|jubil[aä]um\w*)$/i, ['th', 'anniversary', 'celebration', 'celebrations', 'jahre', 'jubiläum', 'classic']],
+  [/^klassisch\w*$/i, ['classic', 'klassische']],
+  [/^sammlung\w*$/i, ['collection', 'sammlung']],
+  [/^(?:basis|basisset|grundset)$/i, ['base', 'basis', 'bs']],
+  [/^dschungel$/i, ['jungle', 'dschungel']],
+  [/^(?:top[-\s]*trainer\w*|ttb|etb)$/i, ['elite trainer box', 'top-trainer-box', 'ttb', 'etb']],
+  [/^display$/i, ['booster box', 'display']],
+  [/^einzelbooster$/i, ['booster', 'sleeved']],
+  [/^vollbild$/i, ['full art', 'illustration rare', 'special illustration']],
+  [/^(?:schimmernd\w*|gl[aä]nzend\w*)$/i, ['shining', 'radiant', 'glänzend']],
+  [/^schillernd\w*$/i, ['shiny', 'shining']],
+  [/^entfesselt$/i, ['unleashed', 'entfesselt']],
+  [/^entwicklung\w*$/i, ['evolution', 'evolutions', 'entwicklung']],
+  [/^herrschaft$/i, ['reign', 'herrschaft']],
+  [/^geheim\w*$/i, ['secret', 'hyper', 'geheim']]
+];
+
+function tokenMatchesBilingualHay(token, hayLower) {
+  if (!token) return true;
+  if (hayLower.includes(token)) return true;
+  for (const [rx, alts] of DE_SEARCH_TOKEN_ALIASES) {
+    if (rx.test(token)) {
+      for (const alt of alts) {
+        if (hayLower.includes(alt)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function matchesBilingualQuery(rawQuery, hayLower) {
+  const tokens = String(rawQuery || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return true;
+  for (let t = 0; t < tokens.length; t++) {
+    if (!tokenMatchesBilingualHay(tokens[t], hayLower)) return false;
+  }
+  return true;
+}
+
 // Search in Static Compact Catalog (when running on GitHub Pages / iPhone)
 async function searchStaticCatalogClient(q, typeFilter) {
-  const list = await ensureStaticCatalogLoaded();
-  const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const [list, idxSets] = await Promise.all([
+    ensureStaticCatalogLoaded(),
+    ensureSetsIndexLoaded().catch(() => [])
+  ]);
+  const setsByTcgdex = new Map();
+  const setsByCode = new Map();
+  if (Array.isArray(idxSets)) {
+    for (const s of idxSets) {
+      const label = `${s.de || ''} ${s.en || ''}`.trim();
+      if (s.tcgdexId && label) setsByTcgdex.set(s.tcgdexId, label);
+      if (s.code && label) setsByCode.set(String(s.code).toUpperCase(), label);
+    }
+  }
   const results = [];
 
   for (let i = 0; i < list.length; i++) {
@@ -2163,19 +2216,12 @@ async function searchStaticCatalogClient(q, typeFilter) {
     if (typeFilter === 'single' && itemType !== 'single') continue;
     if (typeFilter === 'sealed' && itemType !== 'sealed') continue;
 
-    let extra = '';
-    if (idCategory === 1016) extra = 'ttb etb top trainer box';
-    else if (idCategory === 53) extra = 'display booster box';
+    let extra = setsByTcgdex.get(tcgdexId) || setsByCode.get(String(expansionCode || '').toUpperCase()) || '';
+    if (idCategory === 1016) extra += ' ttb etb top trainer box elite trainer box';
+    else if (idCategory === 53) extra += ' display booster box';
 
     const hay = `${name} ${displayNameDe} ${expansionName} ${expansionCode} ${idProduct} ${extra}`.toLowerCase();
-    let match = true;
-    for (let t = 0; t < tokens.length; t++) {
-      if (!hay.includes(tokens[t])) {
-        match = false;
-        break;
-      }
-    }
-    if (!match) continue;
+    if (!matchesBilingualQuery(q, hay)) continue;
 
     const holoPrices = Array.isArray(holoRow)
       ? { dePrice: holoRow[0], low: holoRow[1], trend: holoRow[2], avg30: holoRow[3] }
@@ -3170,7 +3216,7 @@ async function syncOwnerChecklistsFromCloud() {
 async function ensureSetsIndexLoaded() {
   if (setsIndexList) return setsIndexList;
   if (setsIndexPromise) return setsIndexPromise;
-  setsIndexPromise = fetch('./data/sets_index.json')
+  setsIndexPromise = fetch('./data/sets_index.json?v=54')
     .then(r => (r.ok ? r.json() : []))
     .then(arr => {
       setsIndexList = Array.isArray(arr) ? arr : [];
@@ -3199,7 +3245,7 @@ function populateSetPickerSelect(filterText = '') {
   if (!selectEl || !Array.isArray(setsIndexList)) return;
   const q = filterText.trim().toLowerCase();
   const filtered = q
-    ? setsIndexList.filter(s => `${s.de} ${s.en} ${s.code} ${s.tcgdexId}`.toLowerCase().includes(q))
+    ? setsIndexList.filter(s => matchesBilingualQuery(q, `${s.de} ${s.en} ${s.code} ${s.tcgdexId}`.toLowerCase()))
     : setsIndexList;
 
   selectEl.innerHTML = '';

@@ -627,6 +627,38 @@ async function loadCardmarketCatalog(forceRefresh = false) {
   }
 }
 
+const DE_SEARCH_TOKEN_ALIASES = [
+  [/^30[-.]?(?:j[aä]hr\w*|jahre?|jubil\w*)$/i, ['30th', '30c', '30 jahre', 'anniversary', 'celebration']],
+  [/^25[-.]?(?:j[aä]hr\w*|jahre?|jubil\w*)$/i, ['25th', 'celebrations', 'cel', 'anniversary']],
+  [/^(?:j[aä]hr\w*|jahre?|jubil[aä]um\w*)$/i, ['th', 'anniversary', 'celebration', 'celebrations', 'jahre', 'jubiläum', 'classic']],
+  [/^klassisch\w*$/i, ['classic', 'klassische']],
+  [/^sammlung\w*$/i, ['collection', 'sammlung']],
+  [/^(?:basis|basisset|grundset)$/i, ['base', 'basis', 'bs']],
+  [/^dschungel$/i, ['jungle', 'dschungel']],
+  [/^(?:top[-\s]*trainer\w*|ttb|etb)$/i, ['elite trainer box', 'top-trainer-box', 'ttb', 'etb']],
+  [/^display$/i, ['booster box', 'display']],
+  [/^einzelbooster$/i, ['booster', 'sleeved']],
+  [/^vollbild$/i, ['full art', 'illustration rare', 'special illustration']],
+  [/^(?:schimmernd\w*|gl[aä]nzend\w*)$/i, ['shining', 'radiant', 'glänzend']],
+  [/^schillernd\w*$/i, ['shiny', 'shining']],
+  [/^entfesselt$/i, ['unleashed', 'entfesselt']],
+  [/^entwicklung\w*$/i, ['evolution', 'evolutions', 'entwicklung']],
+  [/^herrschaft$/i, ['reign', 'herrschaft']],
+  [/^geheim\w*$/i, ['secret', 'hyper', 'geheim']]
+];
+
+function tokenMatchesSearchName(token, searchName, idStr) {
+  if (searchName.includes(token) || idStr === token) return true;
+  for (const [rx, alts] of DE_SEARCH_TOKEN_ALIASES) {
+    if (rx.test(token)) {
+      for (const alt of alts) {
+        if (searchName.includes(alt)) return true;
+      }
+    }
+  }
+  return false;
+}
+
 function searchCatalog(query, typeFilter = 'all', limit = 60) {
   const q = (query || '').trim().toLowerCase();
   if (!q) return [];
@@ -656,8 +688,9 @@ function searchCatalog(query, typeFilter = 'all', limit = 60) {
     if (isNumericId && p.idProduct === Number(q)) continue;
 
     let match = true;
+    const idStr = String(p.idProduct);
     for (let t = 0; t < tokens.length; t++) {
-      if (!p.searchName.includes(tokens[t]) && String(p.idProduct) !== tokens[t]) {
+      if (!tokenMatchesSearchName(tokens[t], p.searchName, idStr)) {
         match = false;
         break;
       }
