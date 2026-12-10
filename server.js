@@ -128,7 +128,17 @@ function loadPortfolio() {
   }
 }
 
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN || '';
+function loadGitHubToken() {
+  if (process.env.GITHUB_TOKEN) return process.env.GITHUB_TOKEN.trim();
+  const envFile = path.join(__dirname, 'github.env');
+  if (fs.existsSync(envFile)) {
+    const m = fs.readFileSync(envFile, 'utf8').match(/^GITHUB_TOKEN=(.+)$/m);
+    if (m) return m[1].trim().replace(/^["']|["']$/g, '');
+  }
+  return '';
+}
+
+const GITHUB_TOKEN = loadGitHubToken();
 const GITHUB_OWNER = 'afjb98';
 const GITHUB_REPO = 'Pokemon1';
 let githubSyncTimer = null;
@@ -875,10 +885,15 @@ const server = http.createServer(async (req, res) => {
         customLowPrice: customLowPrice,
         packsCount: body.packsCount ? Math.max(1, Number(body.packsCount)) : null,
         expensePreset: body.expensePreset || '',
+        soldPrice: body.soldPrice != null ? Number(body.soldPrice) : null,
+        soldPlatform: body.soldPlatform || '',
+        soldDate: body.soldDate || '',
+        sourceItemId: body.sourceItemId || null,
+        soldAll: Boolean(body.soldAll),
         imageUrl: body.imageUrl || autoImageUrl,
         cardmarketUrl: body.cardmarketUrl || (productInfo ? buildCardmarketUrl(productInfo) : ''),
         notes: body.notes || '',
-        marketPrices: body.type === 'expense'
+        marketPrices: (body.type === 'expense' || body.type === 'sold')
           ? { low: 0, trend: 0, dePrice: 0, avg30: 0, updatedAt: today }
           : {
               low: prices.low,
@@ -891,7 +906,7 @@ const server = http.createServer(async (req, res) => {
               hasHoloPrices: prices.hasHoloPrices,
               updatedAt: catalogState.priceGuideDate || today
             },
-        priceHistory: body.type === 'expense' ? [] : priceHistory,
+        priceHistory: (body.type === 'expense' || body.type === 'sold') ? [] : priceHistory,
         createdAt: new Date().toISOString()
       };
 
@@ -912,6 +927,9 @@ const server = http.createServer(async (req, res) => {
       if (body.buyDate !== undefined) item.buyDate = body.buyDate;
       if (body.packsCount !== undefined) item.packsCount = body.packsCount ? Math.max(1, Number(body.packsCount)) : null;
       if (body.expensePreset !== undefined) item.expensePreset = body.expensePreset;
+      if (body.soldPrice !== undefined) item.soldPrice = body.soldPrice === '' || body.soldPrice === null ? null : Number(body.soldPrice);
+      if (body.soldPlatform !== undefined) item.soldPlatform = body.soldPlatform;
+      if (body.soldDate !== undefined) item.soldDate = body.soldDate;
       if (body.buyPrice !== undefined) {
         item.buyPrice = (body.buyPrice === null || body.buyPrice === '') ? null : Number(body.buyPrice);
       }

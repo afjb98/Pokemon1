@@ -2434,3 +2434,147 @@ body {
     gap: 10px;
   }
 }
+
+/* Sell Assistant & Sold Tracking */
+.action-btn.sell-btn,
+.sell-zoom-btn {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #34d399;
+}
+
+.action-btn.sell-btn:hover,
+.sell-zoom-btn:hover {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: #34d399;
+  color: #ffffff;
+}
+
+.sell-modal {
+  max-width: 680px;
+}
+
+.sell-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sell-summary-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.sell-banner-title {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sell-banner-meta {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.sell-assistant-box {
+  background: rgba(59, 130, 246, 0.06);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sell-assistant-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.84rem;
+}
+
+.sell-price-hint {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #60a5fa;
+}
+
+.sell-copy-row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.sell-copy-row input,
+.sell-copy-row textarea {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  color: var(--text-main);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+
+.sell-copy-textarea-row {
+  align-items: flex-start;
+}
+
+.sell-action-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sell-action-links .btn,
+.sell-action-links a.btn {
+  flex: 1 1 auto;
+  text-align: center;
+  text-decoration: none;
+}
+
+.sell-record-form {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.sell-section-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: var(--text-main);
+}
+
+.sell-profit-preview {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sold-card-amount {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--green);
+}

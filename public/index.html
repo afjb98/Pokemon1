@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="./style.css?v=52" />
+  <link rel="stylesheet" href="./style.css?v=53" />
 </head>
 <body>
   <div class="app-shell">
@@ -173,6 +173,7 @@
             <button class="tab" data-filter="single">Einzelkarten (<span id="countSingles">0</span>)</button>
             <button class="tab" data-filter="sealed">Sealed / Boxen (<span id="countSealed">0</span>)</button>
             <button class="tab" data-filter="expense">Geöffnet (<span id="countExpense">0</span>)</button>
+            <button class="tab" data-filter="sold">Verkauft (<span id="countSold">0</span>)</button>
           </div>
 
           <div class="view-switcher" title="Ansicht wechseln">
@@ -582,6 +583,7 @@
           <div class="card-zoom-badges" id="cardZoomBadges"></div>
           <div class="card-zoom-prices" id="cardZoomPrices"></div>
           <div class="card-zoom-actions">
+            <button type="button" id="btnCardZoomSell" class="btn btn-sm sell-zoom-btn hidden">💶 Verkaufen</button>
             <button type="button" id="btnCardZoomOpenSealed" class="btn btn-sm open-sealed-zoom-btn hidden">📦 Geöffnet</button>
             <button type="button" id="btnCardZoomChart" class="btn btn-secondary btn-sm">📈 Preisverlauf</button>
             <a id="cardZoomCmLink" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm hidden">Auf Cardmarket ↗</a>
@@ -655,6 +657,109 @@
     </div>
   </div>
 
+  <!-- Modal: Sell Assistant (eBay / Cardmarket + Mark Sold) -->
+  <div id="sellModal" class="modal-backdrop hidden">
+    <div class="modal modal-wide sell-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="sellModalTitle">💶 Verkaufen &amp; eBay-Assistent</h2>
+          <p class="modal-sub" id="sellModalSub">Inserat-Text kopieren, eBay-Preise prüfen oder Verkauf im Portfolio verbuchen</p>
+        </div>
+        <button id="btnCloseSellModal" class="btn-icon" aria-label="Schließen">✕</button>
+      </div>
+      <div class="modal-body sell-modal-body">
+        <div class="sell-summary-banner">
+          <div class="selected-thumb" id="sellBannerThumb">TCG</div>
+          <div style="flex:1; min-width:0;">
+            <div class="sell-banner-title" id="sellBannerName">Produkt</div>
+            <div class="sell-banner-meta" id="sellBannerMeta">DE Richtwert: — • EK: —</div>
+          </div>
+        </div>
+
+        <div class="sell-assistant-box" id="sellAssistantBox">
+          <div class="sell-assistant-head">
+            <strong>📣 eBay / Cardmarket Inserat-Vorlage</strong>
+            <span class="sell-price-hint" id="sellPriceSuggestHint">Empfohlener eBay-Preis (+15 %): —</span>
+          </div>
+
+          <div class="form-group">
+            <label for="sellListingTitle">Anzeigentitel (eBay-optimiert)</label>
+            <div class="sell-copy-row">
+              <input type="text" id="sellListingTitle" maxlength="80" autocomplete="off" />
+              <button type="button" id="btnSellCopyTitle" class="btn btn-secondary btn-sm">📋 Titel</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="sellListingDesc">Beschreibung (inkl. Zustand &amp; Versandhinweis)</label>
+            <div class="sell-copy-row sell-copy-textarea-row">
+              <textarea id="sellListingDesc" rows="4"></textarea>
+              <button type="button" id="btnSellCopyDesc" class="btn btn-secondary btn-sm">📋 Text</button>
+            </div>
+          </div>
+
+          <div class="sell-action-links">
+            <button type="button" id="btnSellEbaySoldCheck" class="btn btn-secondary btn-sm">
+              🔍 Verkaufte auf eBay
+            </button>
+            <button type="button" id="btnSellOpenEbay" class="btn btn-primary btn-sm">
+              📋 Kopieren &amp; eBay öffnen ↗
+            </button>
+            <a id="sellCmLink" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm hidden">
+              Cardmarket ↗
+            </a>
+          </div>
+        </div>
+
+        <form id="sellForm" class="sell-record-form">
+          <input type="hidden" id="sellEditId" value="" />
+          <input type="hidden" id="sellSourceItemId" value="" />
+
+          <div class="sell-section-title">✓ Als verkauft verbuchen (Bestand &amp; Erlös aktualisieren)</div>
+
+          <div class="expense-preset-pills sell-platform-pills" id="sellPlatformPills">
+            <button type="button" class="pill active" data-platform="eBay">eBay</button>
+            <button type="button" class="pill" data-platform="Cardmarket">Cardmarket</button>
+            <button type="button" class="pill" data-platform="Kleinanzeigen">Kleinanzeigen</button>
+            <button type="button" class="pill" data-platform="Privat">Privat / Tausch</button>
+          </div>
+
+          <div class="form-grid" style="margin-top: 12px;">
+            <div class="form-group">
+              <label for="sellPrice">Verkaufspreis / Stück (€) *</label>
+              <input type="number" id="sellPrice" step="0.01" min="0" required placeholder="z.B. 19.90" />
+            </div>
+
+            <div class="form-group">
+              <label for="sellQuantity">Verkaufte Menge *</label>
+              <input type="number" id="sellQuantity" step="1" min="1" value="1" required />
+            </div>
+
+            <div class="form-group">
+              <label for="sellDate">Verkaufsdatum</label>
+              <input type="date" id="sellDate" />
+            </div>
+
+            <div class="form-group">
+              <label for="sellNotes">Notiz (optional)</label>
+              <input type="text" id="sellNotes" placeholder="z.B. nach Gebühren / inkl. Versand" />
+            </div>
+          </div>
+
+          <div class="sell-profit-preview" id="sellProfitPreview">
+            Erlös: — • Realisierter Gewinn: —
+          </div>
+
+          <div class="modal-footer" style="margin-top: 14px;">
+            <button type="button" id="btnDeleteSold" class="btn btn-danger hidden" style="margin-right: auto;">Löschen</button>
+            <button type="button" id="btnCancelSell" class="btn btn-secondary">Abbrechen</button>
+            <button type="submit" id="btnSaveSell" class="btn btn-primary">✓ Als verkauft verbuchen</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Camera Card Scanner -->
   <div id="scannerModal" class="modal-backdrop hidden">
     <div class="modal modal-wide scanner-modal">
@@ -721,6 +826,6 @@
   <!-- Toast Notification -->
   <div id="toastBanner" class="toast-banner hidden"></div>
 
-  <script src="./app.js?v=52"></script>
+  <script src="./app.js?v=53"></script>
 </body>
 </html>

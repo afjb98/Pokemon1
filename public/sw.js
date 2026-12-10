@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pokeportfolio-shell-v52';
+const CACHE_NAME = 'pokeportfolio-shell-v53';
 const SHELL_ASSETS = [
   './',
   './index.html',

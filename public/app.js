@@ -505,7 +505,7 @@ function getBaseDePrice(item) {
 }
 
 function getUnitDePrice(item) {
-  if (!item || item.type === 'expense') return 0;
+  if (!item || item.type === 'expense' || item.type === 'sold') return 0;
   if (item.customLowPrice !== null && item.customLowPrice !== undefined && item.customLowPrice !== '') {
     return Number(item.customLowPrice);
   }
@@ -517,7 +517,7 @@ function getUnitDePrice(item) {
 }
 
 function getUnitRawEuLow(item) {
-  if (!item || item.type === 'expense') return 0;
+  if (!item || item.type === 'expense' || item.type === 'sold') return 0;
   if (item.marketPrices?.low != null) {
     return Number(item.marketPrices.low);
   }
@@ -1152,7 +1152,7 @@ async function enrichItemsWithCatalog(items) {
     const today = new Date().toISOString().slice(0, 10);
     let updated = false;
     for (const item of items) {
-      if (!item.idProduct || item.type === 'expense') continue;
+      if (!item.idProduct || item.type === 'expense' || item.type === 'sold') continue;
       const row = byId.get(Number(item.idProduct));
       if (!row) continue;
       const [, , , , , , , stdDePrice, stdLow, stdTrend, stdAvg30, , tcgdexId, holoRow] = row;
@@ -1264,12 +1264,15 @@ async function fetchPortfolio() {
   if (cloudVault && Array.isArray(cloudVault.deleted_ids)) {
     for (const did of cloudVault.deleted_ids) deletedIds.add(did);
   }
-  // Ensure any fully-opened Sealed products recorded by expense entries stay deleted across devices
+  // Ensure any fully-opened or fully-sold source products recorded by expense/sold entries stay deleted across devices
   for (const lst of [cloudVault?.items, localData?.items]) {
     if (!Array.isArray(lst)) continue;
     for (const it of lst) {
       if (it && it.type === 'expense' && it.openedAll && it.sourceSealedId) {
         deletedIds.add(it.sourceSealedId);
+      }
+      if (it && it.type === 'sold' && it.soldAll && it.sourceItemId) {
+        deletedIds.add(it.sourceItemId);
       }
     }
   }
@@ -1386,6 +1389,8 @@ function renderKpis() {
   let totalInvested = 0;
   let totalExpenseCost = 0;
   let expenseCount = 0;
+  let totalSoldRevenue = 0;
+  let soldCount = 0;
   let trackedCostCount = 0;
   let activePosCount = 0;
   let totalQty = 0;
@@ -1405,6 +1410,17 @@ function renderKpis() {
       totalInvested += expCost;
       totalExpenseCost += expCost;
       expenseCount++;
+      continue;
+    }
+
+    if (item.type === 'sold') {
+      if (hasCost) {
+        totalInvested += unitBuy * qty;
+        trackedCostCount++;
+      }
+      const soldUnit = Number(item.soldPrice) || 0;
+      totalSoldRevenue += soldUnit * qty;
+      soldCount++;
       continue;
     }
 
@@ -1430,17 +1446,21 @@ function renderKpis() {
     }
   }
 
-  const totalProfit = totalValueDe - totalInvested;
+  const totalProfit = (totalValueDe + totalSoldRevenue) - totalInvested;
   const profitPct = totalInvested > 0 ? (totalProfit / totalInvested) * 100 : 0;
 
   document.getElementById('kpiTotalValue').textContent = fmtEuro(totalValueDe);
   document.getElementById('kpiTrendValue').textContent = `EU-Tiefstpreis (inkl. IT/ES): ${fmtEuro(totalValueEuLow)}`;
-  document.getElementById('kpiTotalInvested').textContent = (trackedCostCount > 0 || expenseCount > 0) ? fmtEuro(totalInvested) : '—';
+  document.getElementById('kpiTotalInvested').textContent = (trackedCostCount > 0 || expenseCount > 0 || soldCount > 0) ? fmtEuro(totalInvested) : '—';
 
   const countParts = [`${activePosCount} Positionen (${totalQty} Stück)`];
   if (expenseCount > 0) {
     countParts.push(`Geöffnet: ${fmtEuro(totalExpenseCost)} (${expenseCount}x)`);
-  } else if (trackedCostCount > 0 && trackedCostCount < activePosCount) {
+  }
+  if (soldCount > 0) {
+    countParts.push(`Verkauft: +${fmtEuro(totalSoldRevenue)} (${soldCount}x)`);
+  }
+  if (expenseCount === 0 && soldCount === 0 && trackedCostCount > 0 && trackedCostCount < activePosCount) {
     countParts.push(`EK bei ${trackedCostCount}`);
   }
   document.getElementById('kpiItemCount').textContent = countParts.join(' • ');
@@ -1448,7 +1468,7 @@ function renderKpis() {
   const profitEl = document.getElementById('kpiTotalProfit');
   const profitPctEl = document.getElementById('kpiTotalProfitPct');
 
-  if (totalInvested === 0 && activePosCount > 0 && expenseCount === 0) {
+  if (totalInvested === 0 && activePosCount > 0 && expenseCount === 0 && soldCount === 0) {
     profitEl.textContent = 'Kein EK';
     profitPctEl.textContent = 'Einkaufspreis optional (nicht eingetragen)';
     profitEl.style.color = 'var(--text-muted)';
@@ -1463,12 +1483,14 @@ function renderKpis() {
   document.getElementById('kpiSplitValue').textContent = `${singlesQty} Karten / ${sealedQty} Sealed`;
   document.getElementById('kpiSplitSub').textContent = `Karten: ${fmtEuro(singlesVal)} • Sealed: ${fmtEuro(sealedVal)}`;
 
-  const activeItems = portfolioItems.filter(i => i.type !== 'expense');
+  const activeItems = portfolioItems.filter(i => i.type !== 'expense' && i.type !== 'sold');
   document.getElementById('countAll').textContent = activeItems.length;
   document.getElementById('countSingles').textContent = activeItems.filter(i => i.type !== 'sealed').length;
   document.getElementById('countSealed').textContent = activeItems.filter(i => i.type === 'sealed').length;
   const expCountEl = document.getElementById('countExpense');
   if (expCountEl) expCountEl.textContent = expenseCount;
+  const soldCountEl = document.getElementById('countSold');
+  if (soldCountEl) soldCountEl.textContent = soldCount;
 }
 
 function renderTable() {
@@ -1500,8 +1522,11 @@ function renderTable() {
 
   let filtered = portfolioItems.filter(item => {
     const isExp = item.type === 'expense';
+    const isSold = item.type === 'sold';
     if (activeFilter === 'expense' && !isExp) return false;
+    if (activeFilter === 'sold' && !isSold) return false;
     if (activeFilter !== 'expense' && isExp) return false;
+    if (activeFilter !== 'sold' && isSold) return false;
     if (activeFilter === 'single' && item.type === 'sealed') return false;
     if (activeFilter === 'sealed' && item.type !== 'sealed') return false;
     if (searchQuery) {
@@ -1522,8 +1547,8 @@ function renderTable() {
   const sortItemsFn = (a, b) => {
     const qtyA = Number(a.quantity) || 1;
     const qtyB = Number(b.quantity) || 1;
-    const valA = getUnitDePrice(a) * qtyA;
-    const valB = getUnitDePrice(b) * qtyB;
+    const valA = (a.type === 'sold' ? (Number(a.soldPrice) || 0) : getUnitDePrice(a)) * qtyA;
+    const valB = (b.type === 'sold' ? (Number(b.soldPrice) || 0) : getUnitDePrice(b)) * qtyB;
     const hasCostA = hasBuyPrice(a);
     const hasCostB = hasBuyPrice(b);
     const buyA = hasCostA ? Number(a.buyPrice) * qtyA : 0;
@@ -1606,14 +1631,16 @@ function renderTable() {
         </div>
       </td>
       <td>
-        <span class="badge ${item.type === 'sealed' ? 'badge-sealed' : item.type === 'expense' ? 'badge-meta' : 'badge-single'}">
-          ${item.type === 'sealed' ? 'Sealed' : item.type === 'expense' ? 'Geöffnet' : 'Karte'}
+        <span class="badge ${item.type === 'sealed' ? 'badge-sealed' : (item.type === 'expense' || item.type === 'sold') ? 'badge-meta' : 'badge-single'}">
+          ${item.type === 'sealed' ? 'Sealed' : item.type === 'expense' ? 'Geöffnet' : item.type === 'sold' ? 'Verkauft' : 'Karte'}
         </span>
         ${variantTxt ? `<span class="badge">${escapeHtml(variantTxt)}</span>` : ''}
         ${item.isFirstEdition ? '<span class="badge badge-sealed">1st Ed.</span>' : ''}
         ${item.type === 'expense'
           ? `<span class="badge badge-meta">${item.packsCount ? `${item.packsCount} Packs` : 'Ausgabe'}${item.buyDate ? ` • ${escapeHtml(item.buyDate)}` : ''}</span>`
-          : `<span class="badge badge-meta">${escapeHtml(condCode)} • ${escapeHtml(item.language || 'DE')}</span>`}
+          : item.type === 'sold'
+            ? `<span class="badge badge-meta">${escapeHtml(item.soldPlatform || 'eBay')}${item.soldDate ? ` • ${escapeHtml(item.soldDate)}` : ''}</span>`
+            : `<span class="badge badge-meta">${escapeHtml(condCode)} • ${escapeHtml(item.language || 'DE')}</span>`}
       </td>
       <td class="num">${qty}x</td>
       <td class="num">
@@ -1621,30 +1648,40 @@ function renderTable() {
         ${hasCost && qty > 1 ? `<div class="product-id">Gesamt: ${fmtEuro(totalBuy)}</div>` : ''}
       </td>
       <td class="num">
-        <div style="font-weight: 600;">${fmtEuro(unitDe)}</div>
-        <div class="product-id">${priceSourceLabel}</div>
+        <div style="font-weight: 600;">${item.type === 'sold' ? fmtEuro(Number(item.soldPrice) || 0) : fmtEuro(unitDe)}</div>
+        <div class="product-id">${item.type === 'sold' ? 'Verkaufspreis' : priceSourceLabel}</div>
       </td>
       <td class="num">
         <div class="product-id">EU-Ab: ${fmtEuro(euLow)}</div>
         <div class="product-id">Ø: ${fmtEuro(avg30)}</div>
       </td>
       <td class="num" style="font-weight: 600;">
-        ${fmtEuro(totalVal)}
+        ${item.type === 'sold' ? fmtEuro((Number(item.soldPrice) || 0) * qty) : fmtEuro(totalVal)}
       </td>
       <td class="num">
-        ${profit == null
-          ? `<div class="profit-pill neutral"><span>Kein EK</span></div>`
-          : `<div class="profit-pill ${profitClass}">
-              <span>${fmtSignedEuro(profit)}</span>
-              <span class="profit-pct">${fmtSignedPct(profitPct)}</span>
-            </div>`}
+        ${item.type === 'sold'
+          ? (hasCost
+            ? (() => {
+                const sRev = (Number(item.soldPrice) || 0) * qty;
+                const sProf = sRev - totalBuy;
+                const sCls = sProf > 0.001 ? 'pos' : sProf < -0.001 ? 'neg' : 'neutral';
+                return `<div class="profit-pill ${sCls}"><span>${fmtSignedEuro(sProf)}</span></div>`;
+              })()
+            : `<div class="profit-pill pos"><span>+${fmtEuro((Number(item.soldPrice) || 0) * qty)}</span></div>`)
+          : profit == null
+            ? `<div class="profit-pill neutral"><span>Kein EK</span></div>`
+            : `<div class="profit-pill ${profitClass}">
+                <span>${fmtSignedEuro(profit)}</span>
+                <span class="profit-pct">${fmtSignedPct(profitPct)}</span>
+              </div>`}
       </td>
       <td>
         <div class="row-actions" onclick="event.stopPropagation();">
+          ${!viewingFriend && item.type !== 'expense' && item.type !== 'sold' ? `<button class="action-btn sell-btn" title="Auf eBay / Cardmarket verkaufen oder als verkauft verbuchen" onclick="openSellModal('${item.id}')">💶 Verkaufen</button>` : ''}
           ${!viewingFriend && item.type === 'sealed' ? `<button class="action-btn open-sealed-btn" title="Aus Sealed-Bestand öffnen & unter Geöffnet verbuchen" onclick="markSealedAsOpened('${item.id}')">📦 Geöffnet</button>` : ''}
-          ${viewingFriend ? '' : (item.type === 'expense' ? '' : `<button class="action-btn" title="DE-Preis direkt anpassen" onclick="openSnapshotModal('${item.id}')">DE €</button>`)}
+          ${viewingFriend ? '' : ((item.type === 'expense' || item.type === 'sold') ? '' : `<button class="action-btn" title="DE-Preis direkt anpassen" onclick="openSnapshotModal('${item.id}')">DE €</button>`)}
           ${cmUrl ? `<a class="action-btn" href="${escapeHtml(cmUrl)}" target="_blank" rel="noopener" title="Auf Cardmarket (Deutsch) öffnen">CM ↗</a>` : ''}
-          ${viewingFriend ? '' : `<button class="action-btn" title="Bearbeiten" onclick="${item.type === 'expense' ? `openExpenseModal('${item.id}')` : `openEditModal('${item.id}')`}">Bearbeiten</button>`}
+          ${viewingFriend ? '' : `<button class="action-btn" title="Bearbeiten" onclick="${item.type === 'expense' ? `openExpenseModal('${item.id}')` : item.type === 'sold' ? `openSellModal('${item.id}', true)` : `openEditModal('${item.id}')`}">Bearbeiten</button>`}
           ${viewingFriend ? '' : `<button class="action-btn delete" title="Aus Portfolio löschen" onclick="deleteItem('${item.id}')">Löschen</button>`}
         </div>
       </td>
@@ -1685,8 +1722,58 @@ function renderSetGallery(items, container) {
   container.innerHTML = '';
   if (items.length === 0) {
     container.innerHTML = activeFilter === 'expense'
-      ? `<div class="search-hint">Noch keine geöffneten Displays oder TTBs eingetragen. Klicke oben auf „+ Display/TTB geöffnet“, um Pack-Ausgaben zu erfassen.</div>`
-      : `<div class="search-hint">Keine passenden Einträge gefunden.</div>`;
+      ? `<div class="search-hint">Noch keine geöffneten Displays oder TTBs eingetragen. Klicke oben unter Einstellungen auf „+ Display / TTB“, um Pack-Ausgaben zu erfassen.</div>`
+      : activeFilter === 'sold'
+        ? `<div class="search-hint">Noch keine Verkäufe verbucht. Tippe bei einer Karte oder Box auf 💶 Verkaufen, um einen Artikel auf eBay einzustellen oder als verkauft zu markieren.</div>`
+        : `<div class="search-hint">Keine passenden Einträge gefunden.</div>`;
+    return;
+  }
+
+  if (activeFilter === 'sold') {
+    const listEl = document.createElement('div');
+    listEl.className = 'expense-list';
+    for (const item of items) {
+      const qty = Number(item.quantity) || 1;
+      const soldUnit = Number(item.soldPrice) || 0;
+      const totRev = soldUnit * qty;
+      const hasCost = hasBuyPrice(item);
+      const totBuy = hasCost ? Number(item.buyPrice) * qty : null;
+      const realizedProfit = totBuy != null ? totRev - totBuy : null;
+      const profColor = realizedProfit == null ? 'var(--text-muted)' : realizedProfit >= 0 ? 'var(--green)' : 'var(--red)';
+
+      const card = document.createElement('div');
+      card.className = 'expense-card';
+      const metaBits = [
+        qty > 1 ? `${qty}x` : '',
+        item.soldPlatform || 'eBay',
+        item.soldDate || '',
+        hasCost ? `EK: ${fmtEuro(totBuy)}` : '',
+        realizedProfit != null ? `Gewinn: ${fmtSignedEuro(realizedProfit)}` : '',
+        item.notes || ''
+      ].filter(Boolean);
+
+      const imgUrl = resolveItemImageUrl(item);
+      const thumbBadge = item.expansionCode || (item.type === 'sealed' ? 'BOX' : 'TCG');
+      card.innerHTML = `
+        <div class="expense-card-left-wrap">
+          ${imgUrl ? `<div class="expense-card-thumb"><img src="${escapeHtml(imgUrl)}" loading="lazy" alt="" data-id="${escapeHtml(item.idProduct || '')}" data-name="${escapeHtml(item.name || '')}" data-de="${escapeHtml(item.displayNameDe || '')}" data-type="single" data-tcgdex="${escapeHtml(item.tcgdexId || '')}" data-exp="${escapeHtml(item.expansionName || '')}" data-code="${escapeHtml(item.expansionCode || '')}" data-badge="${escapeHtml(thumbBadge)}" onerror="handleCardImageError(this)" /></div>` : ''}
+          <div class="expense-card-left">
+            <div class="expense-card-title">${escapeHtml(item.displayNameDe || item.name || 'Verkaufter Artikel')}</div>
+            <div class="expense-card-meta">${escapeHtml(metaBits.join(' • '))}${realizedProfit != null ? '' : ''}</div>
+          </div>
+        </div>
+        <div class="expense-card-right">
+          <div class="sold-card-amount">+${fmtEuro(totRev)}</div>
+          ${realizedProfit != null ? `<div class="product-id" style="color:${profColor}; font-weight:600;">${fmtSignedEuro(realizedProfit)}</div>` : ''}
+          ${viewingFriend ? '' : `<div class="row-actions">
+            <button type="button" class="action-btn" onclick="openSellModal('${item.id}', true)">Bearbeiten</button>
+            <button type="button" class="action-btn delete" onclick="deleteItem('${item.id}')">✕</button>
+          </div>`}
+        </div>
+      `;
+      listEl.appendChild(card);
+    }
+    container.appendChild(listEl);
     return;
   }
 
@@ -1835,6 +1922,7 @@ function renderSetGallery(items, container) {
             <span class="gallery-profit-txt ${profClass}">${prof != null ? fmtSignedEuro(prof) : 'Kein EK'}</span>
           </div>
           ${viewingFriend ? '' : `<div class="gallery-card-actions" onclick="event.stopPropagation();">
+            <button type="button" class="action-btn sell-btn" title="Verkaufen &amp; eBay-Assistent" onclick="openSellModal('${item.id}')">💶</button>
             <button class="action-btn" onclick="openSnapshotModal('${item.id}')">DE €</button>
             <button class="action-btn" onclick="openEditModal('${item.id}')">Edit</button>
             <button class="action-btn delete" onclick="deleteItem('${item.id}')">✕</button>
@@ -1918,6 +2006,16 @@ function renderChart() {
       if (item.type === 'expense') {
         if (!item.buyDate || item.buyDate <= d || d === today) {
           sumBuy += buyUnit * qty;
+        }
+        continue;
+      }
+      if (item.type === 'sold') {
+        if (!item.buyDate || item.buyDate <= d || d === today) {
+          sumBuy += buyUnit * qty;
+        }
+        const sDate = item.soldDate || today;
+        if (sDate <= d || d === today) {
+          sumVal += (Number(item.soldPrice) || 0) * qty;
         }
         continue;
       }
@@ -2566,7 +2664,9 @@ async function openFriendsModal() {
         if (hasBuyPrice(it)) {
           totalBuy += Number(it.buyPrice) * qty;
         }
-        if (it.type !== 'expense') {
+        if (it.type === 'sold') {
+          totalVal += (Number(it.soldPrice) || 0) * qty;
+        } else if (it.type !== 'expense') {
           totalVal += getUnitDePrice(it) * qty;
           totalQty += qty;
         }
@@ -2749,6 +2849,21 @@ function openCardZoomModal(item, sourceImgEl = null) {
     cmLink.classList.remove('hidden');
   } else {
     cmLink.classList.add('hidden');
+  }
+
+  const zoomSellBtn = document.getElementById('btnCardZoomSell');
+  if (zoomSellBtn) {
+    const canSell = item.type !== 'expense' && item.type !== 'sold' && !viewingFriend && item.id && portfolioItems.some(p => p.id === item.id);
+    if (canSell) {
+      zoomSellBtn.classList.remove('hidden');
+      zoomSellBtn.onclick = () => {
+        closeCardZoomModal();
+        openSellModal(item.id);
+      };
+    } else {
+      zoomSellBtn.classList.add('hidden');
+      zoomSellBtn.onclick = null;
+    }
   }
 
   const zoomOpenSealedBtn = document.getElementById('btnCardZoomOpenSealed');
@@ -3189,7 +3304,7 @@ function buildPortfolioMatchedCardMapForSet(cards, setInfo) {
   }
 
   for (const item of portfolioItems) {
-    if (!item || item.type === 'expense' || item.type === 'sealed') continue;
+    if (!item || item.type === 'expense' || item.type === 'sold' || item.type === 'sealed') continue;
     const itemExpMatch =
       (item.tcgdexId && setInfo?.tcgdexId && item.tcgdexId === setInfo.tcgdexId) ||
       (item.expansionCode && setInfo?.code && item.expansionCode.toUpperCase() === setInfo.code.toUpperCase()) ||
@@ -3972,6 +4087,355 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  function buildSellListingData(item) {
+    const rawName = String(item?.name || '').trim();
+    const baseName = String(item?.displayNameDe || item?.name || '').replace(/\[.*?\]/g, '').replace(/\s+/g, ' ').trim();
+    const shortName = baseName.includes(' – ') ? baseName.split(' – ')[0].trim() : baseName;
+    const numMatch = rawName.match(/(?:#|\b)(\d{1,3}\s*\/\s*\d{1,3})\b/);
+    const setCode = String(item?.expansionCode || '').trim();
+    const variantTxt = getVariantBadgeText(item);
+    const langMap = { DE: 'Deutsch', EN: 'Englisch', JP: 'Japanisch', FR: 'Französisch', IT: 'Italienisch' };
+    const langFull = langMap[String(item?.language || 'DE').toUpperCase()] || (item?.language || 'Deutsch');
+    const condTxt = item?.type === 'sealed' ? 'OVP Sealed' : (item?.condition || 'NM');
+
+    const titleParts = ['Pokemon', shortName];
+    if (numMatch && !shortName.includes(numMatch[1])) titleParts.push(numMatch[1]);
+    if (setCode && !shortName.toUpperCase().includes(setCode.toUpperCase())) titleParts.push(setCode);
+    if (variantTxt) titleParts.push(variantTxt);
+    if (item?.isFirstEdition) titleParts.push('1st Edition');
+    titleParts.push(langFull, condTxt);
+
+    let title = titleParts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+    if (title.length > 80) {
+      title = title.slice(0, 80).replace(/\s+\S*$/, '').trim();
+    }
+
+    const cleanSearchName = shortName.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+    const soldQuery = ['Pokemon', cleanSearchName, numMatch ? numMatch[1] : '', setCode || item?.expansionName || '']
+      .filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+
+    const descLines = [
+      `Artikel: ${baseName}`,
+      item?.expansionName ? `Set / Edition: ${item.expansionName}${setCode ? ` (${setCode})` : ''}` : '',
+      numMatch ? `Kartennummer: ${numMatch[1]}` : '',
+      `Sprache: ${langFull}`,
+      item?.type === 'sealed'
+        ? 'Zustand: Originalverpackt (OVP / ungeöffnet)'
+        : `Zustand: ${condTxt}${variantTxt ? ` • ${variantTxt}` : ''}${item?.isFirstEdition ? ' • 1st Edition' : ''}`,
+      '',
+      item?.type === 'sealed'
+        ? 'Aus tierfreiem Nichtraucherhaushalt. Wird sicher gepolstert im Karton versendet.'
+        : 'Aus tierfreiem Nichtraucherhaushalt. Karte wird sicher im Sleeve & Toploader / knickfest versendet.'
+    ].filter(line => line !== '');
+
+    return {
+      title,
+      description: descLines.join('\n'),
+      soldQuery
+    };
+  }
+
+  let activeSellBuyUnit = null;
+  let activeSellSoldQuery = '';
+
+  function updateSellProfitPreview() {
+    const previewEl = document.getElementById('sellProfitPreview');
+    if (!previewEl) return;
+    const price = Number(document.getElementById('sellPrice')?.value);
+    const qty = Math.max(1, Number(document.getElementById('sellQuantity')?.value) || 1);
+    const validPrice = Number.isFinite(price) && price >= 0 ? price : 0;
+    const rev = validPrice * qty;
+    if (activeSellBuyUnit != null) {
+      const cost = activeSellBuyUnit * qty;
+      const prof = rev - cost;
+      const profColor = prof >= 0 ? 'var(--green)' : 'var(--red)';
+      const pct = cost > 0 ? ` (${fmtSignedPct((prof / cost) * 100)})` : '';
+      previewEl.innerHTML = `<span>Erlös: <strong>+${fmtEuro(rev)}</strong> (EK: ${fmtEuro(cost)})</span><span style="color:${profColor};">Gewinn: ${fmtSignedEuro(prof)}${pct}</span>`;
+    } else {
+      previewEl.innerHTML = `<span>Gesamterlös: <strong>+${fmtEuro(rev)}</strong></span><span style="color:var(--text-muted);">Kein EK hinterlegt</span>`;
+    }
+  }
+
+  function closeSellModal() {
+    document.getElementById('sellModal')?.classList.add('hidden');
+  }
+
+  function openSellModal(itemId, isEditSold = false) {
+    if (viewingFriend) return;
+    const item = portfolioItems.find(i => i.id === itemId);
+    if (!item) return;
+
+    const modal = document.getElementById('sellModal');
+    if (!modal) return;
+
+    const editIdEl = document.getElementById('sellEditId');
+    const sourceIdEl = document.getElementById('sellSourceItemId');
+    const titleEl = document.getElementById('sellModalTitle');
+    const bannerThumb = document.getElementById('sellBannerThumb');
+    const bannerName = document.getElementById('sellBannerName');
+    const bannerMeta = document.getElementById('sellBannerMeta');
+    const priceHintEl = document.getElementById('sellPriceSuggestHint');
+    const listingTitleEl = document.getElementById('sellListingTitle');
+    const listingDescEl = document.getElementById('sellListingDesc');
+    const cmLinkEl = document.getElementById('sellCmLink');
+    const priceInput = document.getElementById('sellPrice');
+    const qtyInput = document.getElementById('sellQuantity');
+    const dateInput = document.getElementById('sellDate');
+    const notesInput = document.getElementById('sellNotes');
+    const delBtn = document.getElementById('btnDeleteSold');
+    const saveBtn = document.getElementById('btnSaveSell');
+    const assistantBox = document.getElementById('sellAssistantBox');
+
+    const today = new Date().toISOString().slice(0, 10);
+    const hasCost = hasBuyPrice(item);
+    activeSellBuyUnit = hasCost ? Number(item.buyPrice) : null;
+    const curDe = isEditSold ? (Number(item.soldPrice) || 0) : getUnitDePrice(item);
+    const ebaySuggest = curDe > 0 ? curDe * 1.15 : 0;
+
+    const imgUrl = resolveItemImageUrl(item);
+    const badgeTxt = item.expansionCode || (item.type === 'sealed' ? 'BOX' : 'TCG');
+    bannerThumb.innerHTML = imgUrl
+      ? `<img src="${escapeHtml(imgUrl)}" alt="" data-id="${escapeHtml(item.idProduct || '')}" data-name="${escapeHtml(item.name || '')}" data-de="${escapeHtml(item.displayNameDe || '')}" data-type="${escapeHtml(item.type === 'sold' ? 'single' : item.type)}" data-tcgdex="${escapeHtml(item.tcgdexId || '')}" data-exp="${escapeHtml(item.expansionName || '')}" data-code="${escapeHtml(item.expansionCode || '')}" data-badge="${escapeHtml(badgeTxt)}" onerror="handleCardImageError(this)" />`
+      : escapeHtml(badgeTxt);
+    bannerName.textContent = (item.displayNameDe || item.name || 'Produkt').replace(/\[.*?\]/g, '').trim();
+    bannerMeta.textContent = `${item.expansionName ? `${item.expansionName} • ` : ''}${isEditSold ? `Verkauft (${item.soldPlatform || 'eBay'})` : `DE Richtwert: ${fmtEuro(curDe)}`} • EK: ${hasCost ? fmtEuro(item.buyPrice) : '—'}`;
+    priceHintEl.textContent = ebaySuggest > 0 ? `Empfohlener eBay-Preis (+15 %): ${fmtEuro(ebaySuggest)}` : 'Kein DE-Richtwert hinterlegt';
+
+    const listing = buildSellListingData(item);
+    listingTitleEl.value = listing.title;
+    listingDescEl.value = listing.description;
+    activeSellSoldQuery = listing.soldQuery;
+
+    if (item.cardmarketUrl) {
+      cmLinkEl.href = item.cardmarketUrl.includes('language=') ? item.cardmarketUrl : `${item.cardmarketUrl}&language=3`;
+      cmLinkEl.classList.remove('hidden');
+    } else {
+      cmLinkEl.classList.add('hidden');
+    }
+
+    const maxQty = Math.max(1, Number(item.quantity) || 1);
+    const targetPlatform = isEditSold ? (item.soldPlatform || 'eBay') : 'eBay';
+    document.querySelectorAll('#sellPlatformPills .pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.platform === targetPlatform);
+    });
+
+    if (isEditSold) {
+      titleEl.textContent = '💶 Verkauf bearbeiten';
+      editIdEl.value = item.id;
+      sourceIdEl.value = item.sourceItemId || '';
+      assistantBox?.classList.add('hidden');
+      delBtn.classList.remove('hidden');
+      saveBtn.textContent = 'Änderungen speichern';
+      qtyInput.removeAttribute('max');
+      qtyInput.value = maxQty;
+      priceInput.value = item.soldPrice != null ? Number(item.soldPrice).toFixed(2) : '';
+      dateInput.value = item.soldDate || today;
+      notesInput.value = item.notes || '';
+    } else {
+      titleEl.textContent = '💶 Verkaufen & eBay-Assistent';
+      editIdEl.value = '';
+      sourceIdEl.value = item.id;
+      assistantBox?.classList.remove('hidden');
+      delBtn.classList.add('hidden');
+      saveBtn.textContent = '✓ Als verkauft verbuchen';
+      qtyInput.max = String(maxQty);
+      qtyInput.value = 1;
+      priceInput.value = curDe > 0 ? curDe.toFixed(2) : '';
+      dateInput.value = today;
+      notesInput.value = '';
+    }
+
+    updateSellProfitPreview();
+    modal.classList.remove('hidden');
+  }
+  window.openSellModal = openSellModal;
+
+  async function copyTextWithFeedback(text, toastMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+    }
+    showToast(toastMsg);
+  }
+
+  document.getElementById('btnCloseSellModal')?.addEventListener('click', closeSellModal);
+  document.getElementById('btnCancelSell')?.addEventListener('click', closeSellModal);
+  document.getElementById('sellModal')?.addEventListener('click', e => {
+    if (e.target && e.target.id === 'sellModal') closeSellModal();
+  });
+  document.querySelectorAll('#sellPlatformPills .pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#sellPlatformPills .pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+  document.getElementById('sellPrice')?.addEventListener('input', updateSellProfitPreview);
+  document.getElementById('sellQuantity')?.addEventListener('input', updateSellProfitPreview);
+
+  document.getElementById('btnSellCopyTitle')?.addEventListener('click', () => {
+    const val = document.getElementById('sellListingTitle')?.value || '';
+    if (val) copyTextWithFeedback(val, 'Anzeigentitel kopiert!');
+  });
+  document.getElementById('btnSellCopyDesc')?.addEventListener('click', () => {
+    const val = document.getElementById('sellListingDesc')?.value || '';
+    if (val) copyTextWithFeedback(val, 'Beschreibung kopiert!');
+  });
+  document.getElementById('btnSellEbaySoldCheck')?.addEventListener('click', () => {
+    const q = activeSellSoldQuery || document.getElementById('sellListingTitle')?.value || '';
+    window.open(`https://www.ebay.de/sch/i.html?_nkw=${encodeURIComponent(q)}&LH_Complete=1&LH_Sold=1`, '_blank', 'noopener');
+  });
+  document.getElementById('btnSellOpenEbay')?.addEventListener('click', async () => {
+    const title = document.getElementById('sellListingTitle')?.value?.trim() || '';
+    const desc = document.getElementById('sellListingDesc')?.value?.trim() || '';
+    const clip = [title, desc].filter(Boolean).join('\n\n');
+    await copyTextWithFeedback(clip, 'Titel & Beschreibung kopiert – auf eBay einfach einfügen!');
+    window.open(`https://www.ebay.de/sl/sell${title ? `?title=${encodeURIComponent(title)}` : ''}`, '_blank', 'noopener');
+  });
+  document.getElementById('btnDeleteSold')?.addEventListener('click', async () => {
+    const editId = document.getElementById('sellEditId')?.value;
+    if (!editId) return;
+    closeSellModal();
+    await deleteItem(editId);
+  });
+
+  document.getElementById('sellForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const editId = document.getElementById('sellEditId')?.value;
+    const sourceId = document.getElementById('sellSourceItemId')?.value;
+    const sourceItem = sourceId ? portfolioItems.find(i => i.id === sourceId && i.type !== 'sold' && i.type !== 'expense') : null;
+    const platform = document.querySelector('#sellPlatformPills .pill.active')?.dataset.platform || 'eBay';
+    const soldPrice = Math.max(0, Number(document.getElementById('sellPrice')?.value) || 0);
+    let soldQty = Math.max(1, Number(document.getElementById('sellQuantity')?.value) || 1);
+    const curQty = sourceItem ? Math.max(1, Number(sourceItem.quantity) || 1) : soldQty;
+    if (!editId && sourceItem) {
+      soldQty = Math.min(curQty, soldQty);
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const soldDate = document.getElementById('sellDate')?.value || today;
+    const notes = document.getElementById('sellNotes')?.value.trim() || '';
+
+    if (!isStaticMode && profileMode === 'owner') {
+      if (editId) {
+        await fetch(`/api/portfolio/${editId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ quantity: soldQty, soldPrice, soldPlatform: platform, soldDate, notes })
+        });
+      } else if (sourceItem) {
+        const soldAll = soldQty >= curQty;
+        await fetch('/api/portfolio', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            idProduct: sourceItem.idProduct || null,
+            name: sourceItem.displayNameDe || sourceItem.name,
+            type: 'sold',
+            categoryName: 'Verkauft',
+            buyPrice: hasBuyPrice(sourceItem) ? Number(sourceItem.buyPrice) : null,
+            buyDate: sourceItem.buyDate || '',
+            soldPrice,
+            soldPlatform: platform,
+            soldDate,
+            sourceItemId: sourceItem.id,
+            soldAll,
+            quantity: soldQty,
+            condition: sourceItem.condition || 'NM',
+            language: sourceItem.language || 'DE',
+            variant: sourceItem.variant || 'normal',
+            isHolo: Boolean(sourceItem.isHolo),
+            isFirstEdition: Boolean(sourceItem.isFirstEdition),
+            imageUrl: sourceItem.imageUrl || '',
+            cardmarketUrl: sourceItem.cardmarketUrl || '',
+            notes
+          })
+        });
+        if (soldAll) {
+          await fetch(`/api/portfolio/${sourceItem.id}`, { method: 'DELETE' });
+          if (selectedChartItemId === sourceItem.id) selectedChartItemId = null;
+        } else {
+          await fetch(`/api/portfolio/${sourceItem.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ quantity: curQty - soldQty })
+          });
+        }
+      }
+      closeSellModal();
+      await fetchPortfolio();
+    } else {
+      if (editId) {
+        const existing = portfolioItems.find(i => i.id === editId && i.type === 'sold');
+        if (existing) {
+          existing.soldPrice = soldPrice;
+          existing.quantity = soldQty;
+          existing.soldPlatform = platform;
+          existing.soldDate = soldDate;
+          existing.notes = notes;
+          existing.mobileEditedAt = new Date().toISOString();
+        }
+      } else if (sourceItem) {
+        const soldAll = soldQty >= curQty;
+        if (soldAll) {
+          if (isStaticMode && profileMode === 'owner') {
+            addDeletedOwnerId(sourceItem.id);
+          }
+          portfolioItems = portfolioItems.filter(i => i.id !== sourceItem.id);
+          if (selectedChartItemId === sourceItem.id) selectedChartItemId = null;
+        } else {
+          sourceItem.quantity = curQty - soldQty;
+          sourceItem.mobileEditedAt = new Date().toISOString();
+        }
+        portfolioItems.unshift({
+          id: 'mobile_sold_' + Date.now(),
+          idProduct: sourceItem.idProduct || null,
+          name: sourceItem.name,
+          displayNameDe: sourceItem.displayNameDe || sourceItem.name,
+          type: 'sold',
+          categoryName: 'Verkauft',
+          expansionName: sourceItem.expansionName || '',
+          expansionCode: sourceItem.expansionCode || '',
+          tcgdexId: sourceItem.tcgdexId || '',
+          variant: sourceItem.variant || 'normal',
+          isHolo: Boolean(sourceItem.isHolo),
+          isFirstEdition: Boolean(sourceItem.isFirstEdition),
+          condition: sourceItem.condition || 'NM',
+          language: sourceItem.language || 'DE',
+          imageUrl: sourceItem.imageUrl || '',
+          fallbackImageUrl: sourceItem.fallbackImageUrl || '',
+          cardmarketUrl: sourceItem.cardmarketUrl || '',
+          quantity: soldQty,
+          buyPrice: hasBuyPrice(sourceItem) ? Number(sourceItem.buyPrice) : null,
+          buyDate: sourceItem.buyDate || '',
+          soldPrice,
+          soldPlatform: platform,
+          soldDate,
+          sourceItemId: sourceItem.id,
+          soldAll,
+          notes,
+          marketPrices: { dePrice: 0, low: 0, trend: 0, avg30: 0, updatedAt: today },
+          priceHistory: [],
+          createdAt: new Date().toISOString()
+        });
+      }
+      saveLocalPortfolio(isStaticMode && profileMode === 'owner');
+      closeSellModal();
+      renderAll();
+      if (isStaticMode && profileMode === 'owner' && isAdminMode && !viewingFriend) {
+        await pushOwnerCloudVaultNow();
+      }
+    }
+
+    showToast(editId ? 'Verkauf aktualisiert' : `Als verkauft verbucht (+${fmtEuro(soldPrice * soldQty)})`);
+  });
+
   document.getElementById('btnCloseCardZoom').addEventListener('click', closeCardZoomModal);
   document.getElementById('cardZoomModal').addEventListener('click', e => {
     if (e.target && e.target.id === 'cardZoomModal') closeCardZoomModal();
@@ -3980,6 +4444,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'Escape') {
       closeCardZoomModal();
       closeScannerModal();
+      closeSellModal();
     }
   });
 
