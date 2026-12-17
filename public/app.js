@@ -181,7 +181,7 @@ async function fetchOwnerCloudVault(token) {
 }
 
 async function pushOwnerCloudVaultNow() {
-  if (profileMode !== 'owner' || !isAdminMode || viewingFriend || ownerCloudVaultSetupMissing) return false;
+  if (profileMode !== 'owner' || viewingFriend || ownerCloudVaultSetupMissing) return false;
   clearTimeout(ownerCloudSyncTimer);
   ownerCloudSyncTimer = null;
   ownerCloudSyncPending = false;
@@ -341,6 +341,9 @@ async function adminSignIn(email, password) {
     email: data.user?.email || email
   };
   saveAdminSession(session);
+  localStorage.setItem(ADMIN_FLAG_KEY, '1');
+  isAdminMode = true;
+  updateProfileHeader();
   return session;
 }
 
@@ -4781,11 +4784,54 @@ grant execute on function get_shared_owner_portfolio(text) to anon, authenticate
     document.getElementById('shareReadonlyModal')?.classList.add('hidden');
   }
 
-  function openShareReadonlyModal() {
+  async function pushShareMetaToCloudVault(shareObj) {
+    if (profileMode !== 'owner' || viewingFriend || ownerCloudVaultSetupMissing) return false;
+    const token = await getValidAdminAccessToken();
+    if (!token) return false;
+    try {
+      const cloudVault = await fetchOwnerCloudVault(token);
+      if (!cloudVault) {
+        return await pushOwnerCloudVaultNow();
+      }
+      const nextChecklists = { ...(cloudVault.checklists || {}), _share: shareObj };
+      const res = await fetch(`${SUPABASE_REST_URL}/owner_vault?id=eq.main`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${token}`,
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify({
+          checklists: nextChecklists,
+          updated_at: new Date().toISOString()
+        })
+      });
+      if (res.status === 404) {
+        ownerCloudVaultSetupMissing = true;
+        return false;
+      }
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async function openShareReadonlyModal() {
     if (viewingFriend) return;
-    if (profileMode === 'owner' && isStaticMode && !getAdminSession()?.access_token) {
-      openAdminLoginModal();
-      return;
+    if (profileMode === 'owner' && isStaticMode) {
+      const token = await getValidAdminAccessToken();
+      if (!token) {
+        openAdminLoginModal();
+        return;
+      }
+      const cloudVault = await fetchOwnerCloudVault(token);
+      const cloudShare = cloudVault?.checklists?._share;
+      const localMap = loadChecklistOwnedMap();
+      if (cloudShare?.code && (!localMap._share?.code || !localMap._share?.updatedAt || (cloudShare.updatedAt && cloudShare.updatedAt > localMap._share.updatedAt))) {
+        localMap._share = cloudShare;
+        saveChecklistOwnedMap(localMap, true);
+      }
     }
     const meta = getShareMeta();
     const nameInput = document.getElementById('shareReadonlyNameInput');
@@ -4816,14 +4862,7 @@ grant execute on function get_shared_owner_portfolio(text) to anon, authenticate
     if (codeInput) codeInput.value = generateRandomShareCode();
     updateShareReadonlyPreview();
   });
-  document.getElementById('btnCopyShareReadonlyUrl')?.addEventListener('click', async () => {
-    const url = document.getElementById('shareReadonlyUrlPreview')?.value || '';
-    if (url) await copyTextWithFeedback(url, 'Live-Link kopiert!');
-  });
-  document.getElementById('btnCopyShareSql')?.addEventListener('click', async () => {
-    await copyTextWithFeedback(SHARE_RPC_SQL, 'Supabase-SQL kopiert!');
-  });
-  document.getElementById('btnSaveShareReadonly')?.addEventListener('click', async () => {
+  async function saveAndCopyShareReadonly({ closeAfter = false } = {}) {
     const code = (document.getElementById('shareReadonlyCodeInput')?.value || '').trim().replace(/\s+/g, '');
     const name = (document.getElementById('shareReadonlyNameInput')?.value || '').trim() || 'Mein Portfolio';
     const hideBuy = Boolean(document.getElementById('shareHideBuyCheckbox')?.checked);
@@ -4831,13 +4870,33 @@ grant execute on function get_shared_owner_portfolio(text) to anon, authenticate
       showToast('Bitte einen Share-Code eingeben.');
       return;
     }
+    const shareObj = { code, name, hideBuy, updatedAt: new Date().toISOString() };
     const map = loadChecklistOwnedMap();
-    map._share = { code, name, hideBuy, updatedAt: new Date().toISOString() };
+    map._share = shareObj;
     saveChecklistOwnedMap(map, true);
-    const pushed = await pushOwnerCloudVaultNow();
     updateShareReadonlyPreview();
-    await copyTextWithFeedback(buildShareReadonlyUrl(code), pushed ? 'Gespeichert & Live-Link kopiert!' : 'Lokal gespeichert & Link kopiert (Cloud-Login prüfen)');
-    closeShareReadonlyModal();
+    const pushed = await pushShareMetaToCloudVault(shareObj);
+    if (!pushed) {
+      const token = await getValidAdminAccessToken();
+      if (!token) {
+        showToast('Bitte zuerst als Admin anmelden, um den Live-Link zu aktivieren.');
+        openAdminLoginModal();
+      } else {
+        showToast('Cloud-Speichern fehlgeschlagen – bitte erneut versuchen.');
+      }
+      return;
+    }
+    await copyTextWithFeedback(buildShareReadonlyUrl(code), 'Gespeichert & Live-Link kopiert!');
+    if (closeAfter) closeShareReadonlyModal();
+  }
+  document.getElementById('btnCopyShareReadonlyUrl')?.addEventListener('click', () => {
+    saveAndCopyShareReadonly({ closeAfter: false });
+  });
+  document.getElementById('btnCopyShareSql')?.addEventListener('click', async () => {
+    await copyTextWithFeedback(SHARE_RPC_SQL, 'Supabase-SQL kopiert!');
+  });
+  document.getElementById('btnSaveShareReadonly')?.addEventListener('click', () => {
+    saveAndCopyShareReadonly({ closeAfter: true });
   });
   document.getElementById('btnDisableShareReadonly')?.addEventListener('click', async () => {
     const map = loadChecklistOwnedMap();
