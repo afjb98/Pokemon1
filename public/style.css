@@ -2578,3 +2578,95 @@ body {
   font-weight: 700;
   color: var(--green);
 }
+
+/* Bundled identical items inside Card Zoom Modal */
+.card-zoom-bundles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.card-zoom-bundles.hidden {
+  display: none;
+}
+
+.zoom-bundles-head {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.zoom-bundle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  flex-wrap: wrap;
+}
+
+.zoom-bundle-meta {
+  font-size: 0.78rem;
+  color: var(--text-main);
+}
+
+.zoom-bundle-sub {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.zoom-bundle-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+/* Share Read-Only Link Modal */
+.share-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.share-sql-details {
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.share-sql-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.share-sql-details p {
+  margin: 6px 0;
+  line-height: 1.35;
+}
+
+.share-sql-pre {
+  margin: 4px 0 0;
+  padding: 8px;
+  background: #09090b;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  line-height: 1.35;
+  color: #cbd5e1;
+  max-height: 150px;
+  overflow: auto;
+  white-space: pre;
+}

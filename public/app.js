@@ -56,6 +56,7 @@ let profileName = '';
 let personalProfileId = '';
 let isAdminMode = false;
 let viewingFriend = null; // null or { id, owner_name, updated_at, items }
+let activeSharedCode = ''; // non-empty when opened via ?share=CODE read-only link
 
 // In-memory + localStorage caches for TCGdex fallback images on mobile
 let tcgdexImgCache = {};
@@ -358,6 +359,15 @@ function initProfileState() {
     isAdminMode = isLocalHost || localStorage.getItem(ADMIN_FLAG_KEY) === '1';
   }
 
+  const shareCodeParam = (params.get('share') || '').trim();
+  if (shareCodeParam) {
+    activeSharedCode = shareCodeParam;
+    profileMode = 'owner';
+    profileName = storedName;
+    updateProfileHeader();
+    return;
+  }
+
   if (params.get('friend') === '1' || params.get('new') === '1') {
     profileMode = 'personal';
     profileName = storedName;
@@ -386,6 +396,7 @@ function updateProfileHeader() {
   const subtitleEl = document.getElementById('appBrandSubtitle');
   const friendsBtn = document.getElementById('btnOpenFriendsModal');
   const shareBtn = document.getElementById('btnShareFriendLink');
+  const shareReadonlyBtn = document.getElementById('btnOpenShareReadonlyModal');
   const addBtn = document.getElementById('btnOpenAddModal');
   const expBtn = document.getElementById('btnOpenExpenseModal');
   const scanBtn = document.getElementById('btnOpenScannerModal');
@@ -397,10 +408,14 @@ function updateProfileHeader() {
     else friendsBtn.classList.add('hidden');
   }
 
-  // Hide "Freunde-Link" & "Geteilte Sammlung" from friends when they are in personal mode (unless you are Admin)
+  // Hide "Freunde-Link" & "Live-Link" from friends when they are in personal mode (unless you are Admin)
   if (shareBtn) {
     if (!isAdminMode && profileMode === 'personal') shareBtn.classList.add('hidden');
     else shareBtn.classList.remove('hidden');
+  }
+  if (shareReadonlyBtn) {
+    if ((!isAdminMode && profileMode === 'personal') || viewingFriend) shareReadonlyBtn.classList.add('hidden');
+    else shareReadonlyBtn.classList.remove('hidden');
   }
 
   if (viewingFriend) {
@@ -408,7 +423,7 @@ function updateProfileHeader() {
     titleEl.textContent = `Portfolio von ${fName}`;
     document.title = `Portfolio von ${fName} – Ansicht`;
     markEl.textContent = fName.slice(0, 2).toUpperCase();
-    badgeEl.textContent = 'Freunde-Ansicht';
+    badgeEl.textContent = viewingFriend.isSharedPublicLink ? 'Live-Ansicht' : 'Freunde-Ansicht';
     subtitleEl.textContent = 'Live-Stand aus der Cloud (nur Leseansicht)';
     if (addBtn) addBtn.classList.add('hidden');
     if (expBtn) expBtn.classList.add('hidden');
@@ -418,6 +433,10 @@ function updateProfileHeader() {
       document.getElementById('viewingFriendLabel').textContent = `Du siehst gerade: Portfolio von ${fName}`;
       const upd = viewingFriend.updated_at ? new Date(viewingFriend.updated_at).toLocaleString('de-DE') : '';
       document.getElementById('viewingFriendSub').textContent = upd ? `Zuletzt aktualisiert: ${upd} • Schreibgeschützt` : 'Schreibgeschützte Live-Ansicht';
+      const switchFriendBtn = document.getElementById('btnSwitchAnotherFriend');
+      const exitBtn = document.getElementById('btnExitFriendView');
+      if (switchFriendBtn) switchFriendBtn.classList.toggle('hidden', Boolean(viewingFriend.isSharedPublicLink));
+      if (exitBtn) exitBtn.textContent = viewingFriend.isSharedPublicLink ? 'Mein eigenes Portfolio starten' : '← Zurück zu meinem Portfolio';
     }
     return;
   }
@@ -1211,6 +1230,48 @@ async function fetchPortfolio() {
     }
   }).catch(() => {});
 
+  if (activeSharedCode && !viewingFriend) {
+    try {
+      const res = await fetch(`${SUPABASE_REST_URL}/rpc/get_shared_owner_portfolio`, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ p_share_code: activeSharedCode })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.items)) {
+          isStaticMode = true;
+          const sanitized = data.hide_buy
+            ? data.items.map(it => ({ ...it, buyPrice: null }))
+            : data.items;
+          viewingFriend = {
+            id: 'owner_shared',
+            owner_name: data.owner_name || 'Portfolio',
+            updated_at: data.updated_at || null,
+            items: sanitized,
+            isSharedPublicLink: true,
+            hideBuy: Boolean(data.hide_buy)
+          };
+          portfolioItems = sanitized;
+          updateProfileHeader();
+          renderAll();
+          const updated = await enrichItemsWithCatalog(portfolioItems);
+          if (updated) renderAll();
+          return;
+        }
+      }
+    } catch (_) {}
+    isStaticMode = true;
+    portfolioItems = [];
+    renderAll();
+    showToast('Live-Link ungültig, deaktiviert oder Supabase-Freigabe fehlt.', 5000);
+    return;
+  }
+
   if (viewingFriend) {
     portfolioItems = Array.isArray(viewingFriend.items) ? viewingFriend.items : [];
     renderAll();
@@ -1767,6 +1828,17 @@ function resolvePortfolioSetGroup(item) {
   };
 }
 
+/** Bundle key so identical products purchased at different prices collapse cleanly in gallery view. */
+function getBundleItemKey(item) {
+  if (!item) return '';
+  if (item.idProduct) {
+    const variant = item.variant || (item.isHolo ? 'holo' : 'normal');
+    return `p:${item.idProduct}:${item.type || 'single'}:${variant}:${item.isFirstEdition ? '1st' : 'std'}:${item.condition || 'NM'}:${item.language || 'DE'}`;
+  }
+  const cleanName = String(item.displayNameDe || item.name || '').trim().toLowerCase();
+  return `m:${cleanName}:${item.type || 'single'}:${item.condition || 'NM'}:${item.language || 'DE'}`;
+}
+
 function renderSetGallery(items, container) {
   container.innerHTML = '';
   if (items.length === 0) {
@@ -1936,14 +2008,45 @@ function renderSetGallery(items, container) {
     const gridEl = document.createElement('div');
     gridEl.className = 'set-cards-grid';
 
+    // Bundle identical articles (e.g. same UPC bought twice at different buy prices) into one tile
+    const bundleMap = new Map();
     for (const item of g.items) {
+      const bKey = getBundleItemKey(item);
+      if (!bundleMap.has(bKey)) {
+        bundleMap.set(bKey, {
+          repItem: item,
+          items: [],
+          totalQty: 0,
+          totalVal: 0,
+          totalBuyWithCost: 0,
+          valWithCost: 0,
+          qtyWithCost: 0
+        });
+      }
+      const b = bundleMap.get(bKey);
       const qty = Number(item.quantity) || 1;
       const uDe = getUnitDePrice(item);
       const hasCost = hasBuyPrice(item);
-      const uBuy = hasCost ? Number(item.buyPrice) : null;
-      const totVal = uDe * qty;
-      const totBuy = hasCost ? uBuy * qty : null;
-      const prof = hasCost ? totVal - totBuy : null;
+      const uBuy = hasCost ? Number(item.buyPrice) : 0;
+      b.items.push(item);
+      b.totalQty += qty;
+      b.totalVal += uDe * qty;
+      if (hasCost) {
+        b.totalBuyWithCost += uBuy * qty;
+        b.valWithCost += uDe * qty;
+        b.qtyWithCost += qty;
+      }
+      if (!b.repItem.imageUrl && item.imageUrl) b.repItem = item;
+    }
+
+    for (const b of bundleMap.values()) {
+      const item = b.repItem;
+      const isBundle = b.items.length > 1;
+      const qty = b.totalQty;
+      const uDe = getUnitDePrice(item);
+      const hasCost = b.qtyWithCost > 0;
+      const uBuy = hasCost ? (b.totalBuyWithCost / b.qtyWithCost) : null;
+      const prof = hasCost ? (b.valWithCost - b.totalBuyWithCost) : null;
       const profClass = prof == null ? 'neutral' : prof > 0.001 ? 'pos' : prof < -0.001 ? 'neg' : 'neutral';
 
       const effectiveImg = resolveItemImageUrl(item);
@@ -1951,11 +2054,13 @@ function renderSetGallery(items, container) {
       const cardBadgeTxt = item.expansionCode || (item.type === 'sealed' ? 'BOX' : 'TCG');
       const condBadge = item.condition && item.condition !== 'NM' ? item.condition : '';
       const variantTxt = getVariantBadgeText(item);
-      const metaTagParts = [variantTxt, item.isFirstEdition ? '1st Ed.' : '', condBadge].filter(Boolean);
+      const metaTagParts = [variantTxt, item.isFirstEdition ? '1st Ed.' : '', condBadge, isBundle ? `${b.items.length} Käufe` : ''].filter(Boolean);
+      const isSelected = b.items.some(bi => bi.id === selectedChartItemId);
 
       const cardEl = document.createElement('div');
-      cardEl.className = `gallery-card${selectedChartItemId === item.id ? ' selected-card' : ''}`;
+      cardEl.className = `gallery-card${isSelected ? ' selected-card' : ''}`;
 
+      const ekLabel = hasCost ? (isBundle ? `Ø ${fmtEuro(uBuy)}` : fmtEuro(uBuy)) : '—';
       cardEl.innerHTML = `
         <div class="gallery-card-visual">
           ${qty > 1 ? `<span class="gallery-qty-badge">${qty}x</span>` : ''}
@@ -1966,25 +2071,38 @@ function renderSetGallery(items, container) {
           <div class="gallery-card-title" title="${escapeHtml(item.displayNameDe || item.name)}">${escapeHtml(displayTitle)}</div>
           ${metaTagParts.length ? `<div class="product-id" style="font-size:0.68rem;">${escapeHtml(metaTagParts.join(' • '))}</div>` : ''}
           <div class="gallery-card-profit-row">
-            <span class="gallery-buy-txt">EK: ${hasCost ? fmtEuro(uBuy) : '—'}</span>
+            <span class="gallery-buy-txt">EK: ${ekLabel}</span>
             <span class="gallery-profit-txt ${profClass}">${prof != null ? fmtSignedEuro(prof) : 'Kein EK'}</span>
           </div>
           ${viewingFriend ? '' : `<div class="gallery-card-actions" onclick="event.stopPropagation();">
-            <button type="button" class="action-btn sell-btn" title="Verkaufen &amp; eBay-Assistent" onclick="openSellModal('${item.id}')">💶</button>
-            <button class="action-btn" onclick="openSnapshotModal('${item.id}')">DE €</button>
-            <button class="action-btn" onclick="openEditModal('${item.id}')">Edit</button>
-            <button class="action-btn delete" onclick="deleteItem('${item.id}')">✕</button>
-            ${item.type === 'sealed' ? `<button type="button" class="action-btn open-sealed-btn" title="Aus Sealed-Bestand öffnen & unter Geöffnet verbuchen" onclick="markSealedAsOpened('${item.id}')">📦 Geöffnet</button>` : ''}
+            ${isBundle
+              ? `<button type="button" class="action-btn sell-btn" data-bundle-act="1">💶</button>
+                 <button type="button" class="action-btn" data-bundle-act="1">DE €</button>
+                 <button type="button" class="action-btn" data-bundle-act="1">Positionen (${b.items.length})</button>`
+              : `<button type="button" class="action-btn sell-btn" title="Verkaufen &amp; eBay-Assistent" onclick="openSellModal('${item.id}')">💶</button>
+                 <button class="action-btn" onclick="openSnapshotModal('${item.id}')">DE €</button>
+                 <button class="action-btn" onclick="openEditModal('${item.id}')">Edit</button>
+                 <button class="action-btn delete" onclick="deleteItem('${item.id}')">✕</button>
+                 ${item.type === 'sealed' ? `<button type="button" class="action-btn open-sealed-btn" title="Aus Sealed-Bestand öffnen & unter Geöffnet verbuchen" onclick="markSealedAsOpened('${item.id}')">📦 Geöffnet</button>` : ''}`}
           </div>`}
         </div>
       `;
+
+      if (isBundle) {
+        cardEl.querySelectorAll('[data-bundle-act]').forEach(btn => {
+          btn.addEventListener('click', ev => {
+            ev.stopPropagation();
+            openCardZoomModal(item, cardEl.querySelector('.gallery-card-visual img'), b.items);
+          });
+        });
+      }
 
       cardEl.addEventListener('click', () => {
         selectedChartItemId = item.id;
         renderChart();
         document.querySelectorAll('.gallery-card.selected-card').forEach(el => el.classList.remove('selected-card'));
         cardEl.classList.add('selected-card');
-        openCardZoomModal(item, cardEl.querySelector('.gallery-card-visual img'));
+        openCardZoomModal(item, cardEl.querySelector('.gallery-card-visual img'), b.items);
       });
 
       gridEl.appendChild(cardEl);
@@ -2855,8 +2973,14 @@ function enterFriendView(friendRecord) {
 }
 
 function exitFriendView() {
+  const wasShared = Boolean(viewingFriend?.isSharedPublicLink);
   viewingFriend = null;
+  activeSharedCode = '';
   selectedChartItemId = null;
+  if (wasShared) {
+    window.location.href = `${window.location.pathname}?friend=1`;
+    return;
+  }
   updateProfileHeader();
   fetchPortfolio();
 }
@@ -2889,10 +3013,29 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function openCardZoomModal(item, sourceImgEl = null) {
+function openCardZoomModal(item, sourceImgEl = null, bundleItems = null) {
   if (!item) return;
   const modal = document.getElementById('cardZoomModal');
   if (!modal) return;
+
+  const list = (Array.isArray(bundleItems) && bundleItems.length > 0) ? bundleItems : [item];
+  const isBundle = list.length > 1;
+  const totalQty = list.reduce((s, it) => s + (Number(it.quantity) || 1), 0);
+  const uDe = getUnitDePrice(item);
+
+  let costQty = 0;
+  let totalCost = 0;
+  for (const bi of list) {
+    if (hasBuyPrice(bi)) {
+      const q = Number(bi.quantity) || 1;
+      costQty += q;
+      totalCost += Number(bi.buyPrice) * q;
+    }
+  }
+  const hasCost = costQty > 0;
+  const uBuy = hasCost ? (totalCost / costQty) : null;
+  const prof = hasCost ? ((uDe * costQty) - totalCost) : null;
+  const profColor = prof == null ? 'var(--text-muted)' : prof >= 0 ? 'var(--green)' : 'var(--red)';
 
   const displayTitle = item.displayNameDe || item.name || 'Produkt';
   document.getElementById('cardZoomTitle').textContent = displayTitle.replace(/\[.*?\]/g, '').trim();
@@ -2909,17 +3052,9 @@ function openCardZoomModal(item, sourceImgEl = null) {
     variantTxt ? `<span class="badge">${escapeHtml(variantTxt)}</span>` : '',
     item.isFirstEdition ? `<span class="badge badge-sealed">1st Edition</span>` : '',
     `<span class="badge badge-meta">${escapeHtml(item.condition || 'NM')} • ${escapeHtml(item.language || 'DE')}</span>`,
-    `<span class="badge badge-meta">${Number(item.quantity) || 1}x</span>`
+    `<span class="badge badge-meta">${totalQty}x${isBundle ? ` (${list.length} Käufe)` : ''}</span>`
   ].filter(Boolean).join('');
   badgesEl.innerHTML = badgeHtml;
-
-  // Prices
-  const qty = Number(item.quantity) || 1;
-  const uDe = getUnitDePrice(item);
-  const hasCost = hasBuyPrice(item);
-  const uBuy = hasCost ? Number(item.buyPrice) : null;
-  const prof = hasCost ? (uDe - uBuy) * qty : null;
-  const profColor = prof == null ? 'var(--text-muted)' : prof >= 0 ? 'var(--green)' : 'var(--red)';
 
   document.getElementById('cardZoomPrices').innerHTML = `
     <div>
@@ -2927,14 +3062,66 @@ function openCardZoomModal(item, sourceImgEl = null) {
       <div class="card-zoom-stat-val">${fmtEuro(uDe)}</div>
     </div>
     <div>
-      <div class="card-zoom-stat-label">Einkaufspreis</div>
+      <div class="card-zoom-stat-label">${isBundle ? 'Ø Einkaufspreis' : 'Einkaufspreis'}</div>
       <div class="card-zoom-stat-val">${hasCost ? fmtEuro(uBuy) : '—'}</div>
     </div>
     <div>
-      <div class="card-zoom-stat-label">Ergebnis</div>
+      <div class="card-zoom-stat-label">Ergebnis${isBundle ? ' (Gesamt)' : ''}</div>
       <div class="card-zoom-stat-val" style="color:${profColor};">${prof != null ? fmtSignedEuro(prof) : 'Kein EK'}</div>
     </div>
   `;
+
+  // Individual purchase batches inside bundle
+  const bundlesEl = document.getElementById('cardZoomBundles');
+  if (bundlesEl) {
+    bundlesEl.innerHTML = '';
+    if (isBundle) {
+      bundlesEl.classList.remove('hidden');
+      const head = document.createElement('div');
+      head.className = 'zoom-bundles-head';
+      head.textContent = `Gebündelte Positionen (${list.length} Käufe • Gesamt: ${fmtEuro(uDe * totalQty)})`;
+      bundlesEl.appendChild(head);
+
+      for (const bi of list) {
+        const bQty = Number(bi.quantity) || 1;
+        const bHasCost = hasBuyPrice(bi);
+        const bBuy = bHasCost ? Number(bi.buyPrice) : null;
+        const bProf = bHasCost ? (uDe - bBuy) * bQty : null;
+        const bProfTxt = bProf != null ? fmtSignedEuro(bProf) : 'Kein EK';
+        const bProfColor = bProf == null ? 'var(--text-muted)' : bProf >= 0 ? 'var(--green)' : 'var(--red)';
+
+        const rowEl = document.createElement('div');
+        rowEl.className = 'zoom-bundle-row';
+        rowEl.innerHTML = `
+          <div>
+            <div class="zoom-bundle-meta"><strong>${bQty}x</strong> • EK: ${bHasCost ? fmtEuro(bBuy) : '—'} • <span style="color:${bProfColor}; font-weight:600;">${bProfTxt}</span></div>
+            <div class="zoom-bundle-sub">${escapeHtml([bi.buyDate || '', bi.notes || ''].filter(Boolean).join(' • ') || 'Einzelposition')}</div>
+          </div>
+          ${viewingFriend ? '' : `<div class="zoom-bundle-actions">
+            <button type="button" class="action-btn sell-btn" data-act="sell" title="Verkaufen">💶</button>
+            <button type="button" class="action-btn" data-act="snap" title="DE-Preis anpassen">DE €</button>
+            <button type="button" class="action-btn" data-act="edit" title="Bearbeiten">Edit</button>
+            ${bi.type === 'sealed' ? `<button type="button" class="action-btn open-sealed-btn" data-act="open" title="Als Geöffnet verbuchen">📦</button>` : ''}
+            <button type="button" class="action-btn delete" data-act="del" title="Löschen">✕</button>
+          </div>`}
+        `;
+        rowEl.querySelectorAll('[data-act]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const act = btn.dataset.act;
+            closeCardZoomModal();
+            if (act === 'sell') openSellModal(bi.id);
+            else if (act === 'snap') openSnapshotModal(bi.id);
+            else if (act === 'edit') openEditModal(bi.id);
+            else if (act === 'open') markSealedAsOpened(bi.id);
+            else if (act === 'del') deleteItem(bi.id);
+          });
+        });
+        bundlesEl.appendChild(rowEl);
+      }
+    } else {
+      bundlesEl.classList.add('hidden');
+    }
+  }
 
   // Links & Chart button
   const cmLink = document.getElementById('cardZoomCmLink');
@@ -2947,7 +3134,7 @@ function openCardZoomModal(item, sourceImgEl = null) {
 
   const zoomSellBtn = document.getElementById('btnCardZoomSell');
   if (zoomSellBtn) {
-    const canSell = item.type !== 'expense' && item.type !== 'sold' && !viewingFriend && item.id && portfolioItems.some(p => p.id === item.id);
+    const canSell = !isBundle && item.type !== 'expense' && item.type !== 'sold' && !viewingFriend && item.id && portfolioItems.some(p => p.id === item.id);
     if (canSell) {
       zoomSellBtn.classList.remove('hidden');
       zoomSellBtn.onclick = () => {
@@ -2962,7 +3149,7 @@ function openCardZoomModal(item, sourceImgEl = null) {
 
   const zoomOpenSealedBtn = document.getElementById('btnCardZoomOpenSealed');
   if (zoomOpenSealedBtn) {
-    const canOpenSealed = item.type === 'sealed' && !viewingFriend && item.id && portfolioItems.some(p => p.id === item.id);
+    const canOpenSealed = !isBundle && item.type === 'sealed' && !viewingFriend && item.id && portfolioItems.some(p => p.id === item.id);
     if (canOpenSealed) {
       zoomOpenSealedBtn.classList.remove('hidden');
       zoomOpenSealedBtn.onclick = () => {
@@ -3225,7 +3412,13 @@ function mergeChecklistWithCloud(cloudVault) {
   for (const sk of allSetKeys) {
     const cBucket = (cloudChk[sk] && typeof cloudChk[sk] === 'object') ? cloudChk[sk] : {};
     const lBucket = (localChk[sk] && typeof localChk[sk] === 'object') ? localChk[sk] : {};
-    merged[sk] = cloudWins ? { ...lBucket, ...cBucket } : { ...cBucket, ...lBucket };
+    if (sk === '_share') {
+      const cMs = cBucket.updatedAt ? Date.parse(cBucket.updatedAt) : 0;
+      const lMs = lBucket.updatedAt ? Date.parse(lBucket.updatedAt) : 0;
+      merged[sk] = cMs >= lMs ? { ...lBucket, ...cBucket } : { ...cBucket, ...lBucket };
+    } else {
+      merged[sk] = cloudWins ? { ...lBucket, ...cBucket } : { ...cBucket, ...lBucket };
+    }
   }
 
   try {
@@ -4530,6 +4723,131 @@ document.addEventListener('DOMContentLoaded', () => {
     showToast(editId ? 'Verkauf aktualisiert' : `Als verkauft verbucht (+${fmtEuro(soldPrice * soldQty)})`);
   });
 
+  const SHARE_RPC_SQL = `create or replace function get_shared_owner_portfolio(p_share_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_row owner_vault%rowtype;
+  v_expected text;
+begin
+  select * into v_row from owner_vault where id = 'main' limit 1;
+  if not found then
+    return null;
+  end if;
+  v_expected := coalesce(v_row.checklists->'_share'->>'code', '');
+  if v_expected = '' or p_share_code is distinct from v_expected then
+    return null;
+  end if;
+  return jsonb_build_object(
+    'id', 'owner_shared',
+    'owner_name', coalesce(nullif(v_row.checklists->'_share'->>'name', ''), 'Mein Portfolio'),
+    'updated_at', v_row.updated_at,
+    'hide_buy', coalesce((v_row.checklists->'_share'->>'hideBuy')::boolean, false),
+    'items', coalesce(v_row.items, '[]'::jsonb)
+  );
+end;
+$$;
+grant execute on function get_shared_owner_portfolio(text) to anon, authenticated;`;
+
+  function getShareMeta() {
+    const map = loadChecklistOwnedMap();
+    return (map._share && typeof map._share === 'object') ? map._share : {};
+  }
+
+  function generateRandomShareCode() {
+    const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    let out = '';
+    for (let i = 0; i < 10; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+
+  function buildShareReadonlyUrl(code) {
+    const base = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ? 'https://afjb98.github.io/Pokemon1/'
+      : `${window.location.origin}${window.location.pathname}`;
+    return code ? `${base}?share=${encodeURIComponent(code)}` : '';
+  }
+
+  function updateShareReadonlyPreview() {
+    const code = (document.getElementById('shareReadonlyCodeInput')?.value || '').trim();
+    const preview = document.getElementById('shareReadonlyUrlPreview');
+    if (preview) preview.value = buildShareReadonlyUrl(code);
+  }
+
+  function closeShareReadonlyModal() {
+    document.getElementById('shareReadonlyModal')?.classList.add('hidden');
+  }
+
+  function openShareReadonlyModal() {
+    if (viewingFriend) return;
+    if (profileMode === 'owner' && isStaticMode && !getAdminSession()?.access_token) {
+      openAdminLoginModal();
+      return;
+    }
+    const meta = getShareMeta();
+    const nameInput = document.getElementById('shareReadonlyNameInput');
+    const codeInput = document.getElementById('shareReadonlyCodeInput');
+    const hideBuyCb = document.getElementById('shareHideBuyCheckbox');
+    const disableBtn = document.getElementById('btnDisableShareReadonly');
+    const sqlPre = document.getElementById('shareSqlPreview');
+
+    const activeCode = meta.code || generateRandomShareCode();
+    if (nameInput) nameInput.value = meta.name || profileName || 'Mein Portfolio';
+    if (codeInput) codeInput.value = activeCode;
+    if (hideBuyCb) hideBuyCb.checked = Boolean(meta.hideBuy);
+    if (disableBtn) disableBtn.classList.toggle('hidden', !meta.code);
+    if (sqlPre) sqlPre.textContent = SHARE_RPC_SQL;
+    updateShareReadonlyPreview();
+    document.getElementById('shareReadonlyModal')?.classList.remove('hidden');
+  }
+
+  document.getElementById('btnOpenShareReadonlyModal')?.addEventListener('click', openShareReadonlyModal);
+  document.getElementById('btnCloseShareReadonly')?.addEventListener('click', closeShareReadonlyModal);
+  document.getElementById('btnCancelShareReadonly')?.addEventListener('click', closeShareReadonlyModal);
+  document.getElementById('shareReadonlyModal')?.addEventListener('click', e => {
+    if (e.target && e.target.id === 'shareReadonlyModal') closeShareReadonlyModal();
+  });
+  document.getElementById('shareReadonlyCodeInput')?.addEventListener('input', updateShareReadonlyPreview);
+  document.getElementById('btnRegenShareCode')?.addEventListener('click', () => {
+    const codeInput = document.getElementById('shareReadonlyCodeInput');
+    if (codeInput) codeInput.value = generateRandomShareCode();
+    updateShareReadonlyPreview();
+  });
+  document.getElementById('btnCopyShareReadonlyUrl')?.addEventListener('click', async () => {
+    const url = document.getElementById('shareReadonlyUrlPreview')?.value || '';
+    if (url) await copyTextWithFeedback(url, 'Live-Link kopiert!');
+  });
+  document.getElementById('btnCopyShareSql')?.addEventListener('click', async () => {
+    await copyTextWithFeedback(SHARE_RPC_SQL, 'Supabase-SQL kopiert!');
+  });
+  document.getElementById('btnSaveShareReadonly')?.addEventListener('click', async () => {
+    const code = (document.getElementById('shareReadonlyCodeInput')?.value || '').trim().replace(/\s+/g, '');
+    const name = (document.getElementById('shareReadonlyNameInput')?.value || '').trim() || 'Mein Portfolio';
+    const hideBuy = Boolean(document.getElementById('shareHideBuyCheckbox')?.checked);
+    if (!code) {
+      showToast('Bitte einen Share-Code eingeben.');
+      return;
+    }
+    const map = loadChecklistOwnedMap();
+    map._share = { code, name, hideBuy, updatedAt: new Date().toISOString() };
+    saveChecklistOwnedMap(map, true);
+    const pushed = await pushOwnerCloudVaultNow();
+    updateShareReadonlyPreview();
+    await copyTextWithFeedback(buildShareReadonlyUrl(code), pushed ? 'Gespeichert & Live-Link kopiert!' : 'Lokal gespeichert & Link kopiert (Cloud-Login prüfen)');
+    closeShareReadonlyModal();
+  });
+  document.getElementById('btnDisableShareReadonly')?.addEventListener('click', async () => {
+    const map = loadChecklistOwnedMap();
+    map._share = { code: '', name: '', hideBuy: false, updatedAt: new Date().toISOString() };
+    saveChecklistOwnedMap(map, true);
+    await pushOwnerCloudVaultNow();
+    showToast('Live-Link deaktiviert – alter Link funktioniert nicht mehr.');
+    closeShareReadonlyModal();
+  });
+
   document.getElementById('btnCloseCardZoom').addEventListener('click', closeCardZoomModal);
   document.getElementById('cardZoomModal').addEventListener('click', e => {
     if (e.target && e.target.id === 'cardZoomModal') closeCardZoomModal();
@@ -4539,6 +4857,7 @@ document.addEventListener('DOMContentLoaded', () => {
       closeCardZoomModal();
       closeScannerModal();
       closeSellModal();
+      closeShareReadonlyModal();
     }
   });
 
