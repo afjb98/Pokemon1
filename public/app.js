@@ -35,7 +35,7 @@ let checklistSearch = '';
 let currentChecklistData = null;
 const FEATURED_CHECKLIST_SETS = [
   { id: 'me06', label: 'Delta-Herrschaft (DLR)' },
-  { id: '30th-c', label: '30th Classic Collection (30C)' },
+  { id: '30th-c', label: '30 Jahre Jubiläum (30C)' },
   { id: 'me05', label: 'Dunkelnacht (PBL)' },
   { id: 'me01', label: 'Mega-Entwicklung (MEG)' },
   { id: 'sv08.5', label: 'Prismatische Entwicklungen (PRE)' },
@@ -1132,7 +1132,7 @@ async function ensureStaticCatalogLoaded() {
   if (staticCatalogItems) return staticCatalogItems;
   if (staticCatalogLoadingPromise) return staticCatalogLoadingPromise;
   staticCatalogLoadingPromise = (async () => {
-    const res = await fetch(`./data/catalog_compact.json?v=54&d=${new Date().toISOString().slice(0, 10)}`);
+    const res = await fetch(`./data/catalog_compact.json?v=55&d=${new Date().toISOString().slice(0, 10)}`);
     const data = await res.json();
     staticCatalogItems = data.items || [];
     return staticCatalogItems;
@@ -1205,6 +1205,12 @@ async function refreshPersonalItemsFromCatalog() {
 
 // Load Portfolio (supports Owner Mode, Personal/Friends Mode, and Read-Only Viewing Friend Mode)
 async function fetchPortfolio() {
+  ensureSetsIndexLoaded().then(arr => {
+    if (Array.isArray(arr) && arr.length > 0 && portfolioItems.length > 0 && viewMode === 'sets') {
+      renderTable();
+    }
+  }).catch(() => {});
+
   if (viewingFriend) {
     portfolioItems = Array.isArray(viewingFriend.items) ? viewingFriend.items : [];
     renderAll();
@@ -1530,12 +1536,14 @@ function renderTable() {
     if (activeFilter === 'single' && item.type === 'sealed') return false;
     if (activeFilter === 'sealed' && item.type !== 'sealed') return false;
     if (searchQuery) {
+      const grp = resolvePortfolioSetGroup(item);
       const q = searchQuery.toLowerCase();
       return (
         (item.name || '').toLowerCase().includes(q) ||
         (item.displayNameDe || '').toLowerCase().includes(q) ||
         String(item.idProduct || '').includes(q) ||
         (item.expansionName || '').toLowerCase().includes(q) ||
+        (grp.name || '').toLowerCase().includes(q) ||
         (item.expansionCode || '').toLowerCase().includes(q) ||
         (item.categoryName || '').toLowerCase().includes(q) ||
         (item.notes || '').toLowerCase().includes(q)
@@ -1718,6 +1726,47 @@ function toggleSetCollapse(setKey) {
   renderTable();
 }
 
+/** Resolve a single canonical gallery group name & code so split sets (especially 30th anniversary) bundle cleanly. */
+function resolvePortfolioSetGroup(item) {
+  const rawExp = String(item?.expansionName || '').replace(/Jubil\?um/gi, 'Jubiläum').trim();
+  const rawCode = String(item?.expansionCode || '').trim().toUpperCase();
+  const tcgdexId = String(item?.tcgdexId || '').trim().toLowerCase();
+  const searchBlob = `${rawExp} ${item?.displayNameDe || ''} ${item?.name || ''}`;
+
+  if (
+    tcgdexId === '30th-c' ||
+    rawCode === '30C' ||
+    /\b30th\b|30\s*jahre|30[-\s]*j[aä]hr|klassische\s+sammlung/i.test(searchBlob)
+  ) {
+    return { name: '30 Jahre Jubiläum (30th Collection)', code: '30C' };
+  }
+
+  if (Array.isArray(setsIndexList) && setsIndexList.length > 0) {
+    let matched = null;
+    if (tcgdexId) {
+      matched = setsIndexList.find(s => String(s.tcgdexId || '').toLowerCase() === tcgdexId) || null;
+    }
+    if (!matched && rawExp) {
+      const lowerExp = rawExp.toLowerCase();
+      matched = setsIndexList.find(s =>
+        (s.en && s.en.toLowerCase() === lowerExp) ||
+        (s.de && s.de.toLowerCase() === lowerExp)
+      ) || null;
+    }
+    if (matched) {
+      return {
+        name: matched.de || matched.en || rawExp,
+        code: matched.code || rawCode || (item?.type === 'sealed' ? 'BOX' : 'SET')
+      };
+    }
+  }
+
+  return {
+    name: rawExp || (item?.type === 'sealed' ? 'Sealed & Boxen' : 'Weitere Einzelkarten'),
+    code: rawCode || (item?.type === 'sealed' ? 'BOX' : 'SET')
+  };
+}
+
 function renderSetGallery(items, container) {
   container.innerHTML = '';
   if (items.length === 0) {
@@ -1821,11 +1870,10 @@ function renderSetGallery(items, container) {
     return;
   }
 
-  // Group items by expansionName
+  // Group items by canonical set group
   const groupsMap = new Map();
   for (const item of items) {
-    const setName = item.expansionName || (item.type === 'sealed' ? 'Sealed & Boxen' : 'Weitere Einzelkarten');
-    const setCode = item.expansionCode || (item.type === 'sealed' ? 'BOX' : 'SET');
+    const { name: setName, code: setCode } = resolvePortfolioSetGroup(item);
     if (!groupsMap.has(setName)) {
       groupsMap.set(setName, {
         name: setName,
@@ -3216,7 +3264,7 @@ async function syncOwnerChecklistsFromCloud() {
 async function ensureSetsIndexLoaded() {
   if (setsIndexList) return setsIndexList;
   if (setsIndexPromise) return setsIndexPromise;
-  setsIndexPromise = fetch('./data/sets_index.json?v=54')
+  setsIndexPromise = fetch('./data/sets_index.json?v=55')
     .then(r => (r.ok ? r.json() : []))
     .then(arr => {
       setsIndexList = Array.isArray(arr) ? arr : [];
