@@ -20,7 +20,7 @@
       "cardmarketUrl": "https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=Hisuian%20Zorua%20%5BScratch%5D&language=3",
       "notes": "",
       "marketPrices": {
-        "low": 0.99,
+        "low": 0.9,
         "trend": 2.41,
         "dePrice": 2.41,
         "avg1": 2.53,
@@ -28,7 +28,7 @@
         "avg30": 2.48,
         "avg": 2.51,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -156,6 +156,12 @@
           "low": 2.41,
           "trend": 2.41,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 2.41,
+          "trend": 2.41,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T20:03:59.514Z",
@@ -183,14 +189,14 @@
       "notes": "",
       "marketPrices": {
         "low": 0.95,
-        "trend": 2.27,
+        "trend": 2.22,
         "dePrice": 2.16,
         "avg1": 2.16,
         "avg7": 2.18,
         "avg30": 2.1,
         "avg": 2.03,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -318,6 +324,12 @@
           "low": 2.16,
           "trend": 2.27,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 2.16,
+          "trend": 2.22,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T20:00:45.618Z",
@@ -344,15 +356,15 @@
       "cardmarketUrl": "https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=Mega%20Golurk%20ex%20%5BMobility%20Restriction%20%7C%20Goliath%20Punch%5D&language=3",
       "notes": "",
       "marketPrices": {
-        "low": 1.6,
-        "trend": 3.22,
+        "low": 1.4,
+        "trend": 3.2,
         "dePrice": 2.97,
         "avg1": 2.97,
         "avg7": 3.07,
         "avg30": 3.06,
         "avg": 3.03,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -480,6 +492,12 @@
           "low": 2.97,
           "trend": 3.22,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 2.97,
+          "trend": 3.2,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T20:00:15.524Z",
@@ -507,14 +525,14 @@
       "notes": "",
       "marketPrices": {
         "low": 0.5,
-        "trend": 1.93,
+        "trend": 1.92,
         "dePrice": 1.92,
         "avg1": 1.95,
         "avg7": 1.92,
         "avg30": 1.81,
         "avg": 1.77,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -642,6 +660,12 @@
           "low": 1.92,
           "trend": 1.93,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 1.92,
+          "trend": 1.92,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T19:59:58.677Z",
@@ -669,14 +693,14 @@
       "notes": "",
       "marketPrices": {
         "low": 0.8,
-        "trend": 3.16,
-        "dePrice": 3.16,
+        "trend": 3.21,
+        "dePrice": 3.2,
         "avg1": 3.26,
         "avg7": 3.2,
         "avg30": 3,
         "avg": 2.9,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -804,6 +828,12 @@
           "low": 3.16,
           "trend": 3.16,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 3.2,
+          "trend": 3.21,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T19:59:23.638Z",
@@ -831,14 +861,14 @@
       "notes": "",
       "marketPrices": {
         "low": 2.65,
-        "trend": 5.51,
+        "trend": 5.48,
         "dePrice": 5.34,
         "avg1": 5.34,
         "avg7": 5.35,
         "avg30": 5.48,
         "avg": 5.5,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -966,6 +996,12 @@
           "low": 5.34,
           "trend": 5.51,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 5.34,
+          "trend": 5.48,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T19:59:04.887Z",
@@ -993,14 +1029,14 @@
       "notes": "",
       "marketPrices": {
         "low": 2,
-        "trend": 3.61,
+        "trend": 3.59,
         "dePrice": 3.4,
         "avg1": 3.4,
         "avg7": 3.49,
         "avg30": 3.28,
         "avg": 3.26,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -1128,6 +1164,12 @@
           "low": 3.4,
           "trend": 3.61,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 3.4,
+          "trend": 3.59,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T19:58:50.594Z",
@@ -1155,14 +1197,14 @@
       "notes": "",
       "marketPrices": {
         "low": 1.2,
-        "trend": 2.35,
-        "dePrice": 2.35,
+        "trend": 2.39,
+        "dePrice": 2.38,
         "avg1": 2.58,
         "avg7": 2.38,
         "avg30": 2.43,
         "avg": 2.48,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -1290,6 +1332,12 @@
           "low": 2.35,
           "trend": 2.35,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 2.38,
+          "trend": 2.39,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T19:58:32.419Z",
@@ -1316,15 +1364,15 @@
       "cardmarketUrl": "https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=Pincurchin%20%5BEnergy%20Crush%5D&language=3",
       "notes": "",
       "marketPrices": {
-        "low": 0.95,
-        "trend": 2.12,
+        "low": 0.85,
+        "trend": 2.14,
         "dePrice": 2.05,
         "avg1": 2.06,
         "avg7": 2.05,
         "avg30": 2.14,
         "avg": 2.16,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -1452,6 +1500,12 @@
           "low": 2.05,
           "trend": 2.12,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 2.05,
+          "trend": 2.14,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T19:58:13.848Z",
@@ -1479,14 +1533,14 @@
       "notes": "",
       "marketPrices": {
         "low": 1.4,
-        "trend": 2.82,
-        "dePrice": 2.82,
+        "trend": 2.83,
+        "dePrice": 2.83,
         "avg1": 2.99,
         "avg7": 2.9,
         "avg30": 3.02,
         "avg": 3.08,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -1614,6 +1668,12 @@
           "low": 2.82,
           "trend": 2.82,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 2.83,
+          "trend": 2.83,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T19:58:01.279Z",
@@ -1641,14 +1701,14 @@
       "notes": "",
       "marketPrices": {
         "low": 0.8,
-        "trend": 2.02,
+        "trend": 2.05,
         "dePrice": 1.99,
         "avg1": 2.2,
         "avg7": 1.99,
         "avg30": 1.99,
         "avg": 1.96,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -1776,6 +1836,12 @@
           "low": 1.99,
           "trend": 2.02,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 1.99,
+          "trend": 2.05,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T19:57:47.288Z",
@@ -1803,14 +1869,14 @@
       "notes": "",
       "marketPrices": {
         "low": 0.02,
-        "trend": 0.56,
+        "trend": 0.57,
         "dePrice": 0.54,
         "avg1": 0.54,
         "avg7": 0.56,
         "avg30": 0.55,
         "avg": 0.54,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -1938,6 +2004,12 @@
           "low": 0.54,
           "trend": 0.56,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 0.54,
+          "trend": 0.57,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T19:57:24.441Z",
@@ -1964,14 +2036,14 @@
       "notes": "",
       "marketPrices": {
         "low": 1.65,
-        "trend": 3.25,
+        "trend": 3.2,
         "dePrice": 3.01,
         "avg1": 3.01,
         "avg7": 3.15,
         "avg30": 3.19,
         "avg": 3.23,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -2099,6 +2171,12 @@
           "low": 3.01,
           "trend": 3.25,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 3.01,
+          "trend": 3.2,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:34:07.460Z",
@@ -2126,14 +2204,14 @@
       "notes": "",
       "marketPrices": {
         "low": 18,
-        "trend": 28.31,
+        "trend": 28.22,
         "dePrice": 27.97,
         "avg1": 27.97,
         "avg7": 28.13,
         "avg30": 27.79,
         "avg": 27.57,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -2261,6 +2339,12 @@
           "low": 27.97,
           "trend": 28.31,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 27.97,
+          "trend": 28.22,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:33:52.492Z",
@@ -2288,14 +2372,14 @@
       "notes": "",
       "marketPrices": {
         "low": 1.9,
-        "trend": 3.98,
+        "trend": 3.9,
         "dePrice": 3.89,
         "avg1": 3.91,
         "avg7": 3.89,
         "avg30": 3.99,
         "avg": 3.91,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -2423,6 +2507,12 @@
           "low": 3.89,
           "trend": 3.98,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 3.89,
+          "trend": 3.9,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:33:18.180Z",
@@ -2450,14 +2540,14 @@
       "notes": "",
       "marketPrices": {
         "low": 11,
-        "trend": 19.96,
-        "dePrice": 19.96,
+        "trend": 20.12,
+        "dePrice": 20.12,
         "avg1": 20.33,
         "avg7": 20.29,
         "avg30": 19.2,
         "avg": 18.7,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -2585,6 +2675,12 @@
           "low": 19.96,
           "trend": 19.96,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 20.12,
+          "trend": 20.12,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:32:31.140Z",
@@ -2610,15 +2706,15 @@
       "cardmarketUrl": "https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=Greninja%20ex%20%5BStealthy%20Slash%20%7C%20Aqua%20Edge%5D",
       "notes": "",
       "marketPrices": {
-        "low": 11.4,
-        "trend": 13.8,
-        "dePrice": 11.4,
+        "low": 11,
+        "trend": 13.79,
+        "dePrice": 11,
         "avg1": 14.91,
         "avg7": 14.05,
         "avg30": 13.77,
         "avg": 13.62,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -2746,6 +2842,12 @@
           "low": 11.4,
           "trend": 13.8,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 11,
+          "trend": 13.79,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:14:33.945Z",
@@ -2773,14 +2875,14 @@
       "notes": "",
       "marketPrices": {
         "low": 9.5,
-        "trend": 17.41,
-        "dePrice": 17.41,
+        "trend": 17.53,
+        "dePrice": 17.5,
         "avg1": 18,
         "avg7": 17.5,
         "avg30": 17.46,
         "avg": 17.55,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -2908,6 +3010,12 @@
           "low": 17.41,
           "trend": 17.41,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 17.5,
+          "trend": 17.53,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:14:07.384Z",
@@ -2935,14 +3043,14 @@
       "notes": "",
       "marketPrices": {
         "low": 43,
-        "trend": 48.6,
-        "dePrice": 48.6,
+        "trend": 48.58,
+        "dePrice": 48.58,
         "avg1": null,
         "avg7": null,
         "avg30": null,
         "avg": 49.11,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -3070,6 +3178,12 @@
           "low": 48.6,
           "trend": 48.6,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 48.58,
+          "trend": 48.58,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:13:18.488Z",
@@ -3097,14 +3211,14 @@
       "notes": "",
       "marketPrices": {
         "low": 40,
-        "trend": 63.62,
-        "dePrice": 63.62,
+        "trend": 63.59,
+        "dePrice": 63.59,
         "avg1": null,
         "avg7": null,
         "avg30": null,
         "avg": 61.89,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -3232,6 +3346,12 @@
           "low": 63.62,
           "trend": 63.62,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 63.59,
+          "trend": 63.59,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:13:06.695Z",
@@ -3259,14 +3379,14 @@
       "notes": "",
       "marketPrices": {
         "low": 29.99,
-        "trend": 41.24,
-        "dePrice": 41.24,
+        "trend": 40.83,
+        "dePrice": 40.83,
         "avg1": null,
         "avg7": null,
         "avg30": null,
         "avg": 37.48,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -3394,6 +3514,12 @@
           "low": 41.24,
           "trend": 41.24,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 40.83,
+          "trend": 40.83,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:12:50.380Z",
@@ -3421,14 +3547,14 @@
       "notes": "",
       "marketPrices": {
         "low": 16,
-        "trend": 30.76,
+        "trend": 30.77,
         "dePrice": 30.33,
         "avg1": 31.77,
         "avg7": 30.33,
         "avg30": 29.85,
         "avg": 29.51,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -3556,6 +3682,12 @@
           "low": 30.33,
           "trend": 30.76,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 30.33,
+          "trend": 30.77,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:10:59.172Z",
@@ -3583,14 +3715,14 @@
       "notes": "",
       "marketPrices": {
         "low": 120,
-        "trend": 161.31,
+        "trend": 162.32,
         "dePrice": 160,
         "avg1": 166.57,
         "avg7": 160,
         "avg30": 156.55,
         "avg": 154.63,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -3718,6 +3850,12 @@
           "low": 160,
           "trend": 161.31,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 160,
+          "trend": 162.32,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:10:41.867Z",
@@ -3745,14 +3883,14 @@
       "notes": "",
       "marketPrices": {
         "low": 47.5,
-        "trend": 67.26,
-        "dePrice": 67.26,
+        "trend": 67.58,
+        "dePrice": 67.58,
         "avg1": null,
         "avg7": null,
         "avg30": null,
         "avg": 67.18,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -3880,6 +4018,12 @@
           "low": 67.26,
           "trend": 67.26,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 67.58,
+          "trend": 67.58,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:10:02.520Z",
@@ -3906,15 +4050,15 @@
       "cardmarketUrl": "https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=Delta%20Reign%20Pok%C3%A9mon%20Center%20Elite%20Trainer%20Box",
       "notes": "",
       "marketPrices": {
-        "low": 95.85,
-        "trend": 127.99,
-        "dePrice": 127.99,
+        "low": 99.99,
+        "trend": 127.61,
+        "dePrice": 127.61,
         "avg1": null,
         "avg7": null,
         "avg30": null,
         "avg": 120.8,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -4042,6 +4186,12 @@
           "low": 127.99,
           "trend": 127.99,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 127.61,
+          "trend": 127.61,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:09:52.652Z",
@@ -4068,15 +4218,15 @@
       "cardmarketUrl": "https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=Chaos%20Rising%20Elite%20Trainer%20Box",
       "notes": "",
       "marketPrices": {
-        "low": 40,
-        "trend": 63.82,
-        "dePrice": 63.82,
+        "low": 42.98,
+        "trend": 63.52,
+        "dePrice": 63.52,
         "avg1": null,
         "avg7": null,
         "avg30": null,
         "avg": 62.31,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -4204,6 +4354,12 @@
           "low": 63.82,
           "trend": 63.82,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 63.52,
+          "trend": 63.52,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:09:32.383Z",
@@ -4231,14 +4387,14 @@
       "notes": "",
       "marketPrices": {
         "low": 80,
-        "trend": 102.88,
-        "dePrice": 102.88,
+        "trend": 102.46,
+        "dePrice": 102.46,
         "avg1": null,
         "avg7": null,
         "avg30": null,
         "avg": 95.54,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -4366,6 +4522,12 @@
           "low": 102.88,
           "trend": 102.88,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 102.46,
+          "trend": 102.46,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:08:57.040Z",
@@ -4393,14 +4555,14 @@
       "notes": "",
       "marketPrices": {
         "low": 46,
-        "trend": 69.35,
-        "dePrice": 69.35,
+        "trend": 69.14,
+        "dePrice": 69.14,
         "avg1": null,
         "avg7": null,
         "avg30": null,
-        "avg": 73.47,
+        "avg": 73.74,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -4528,6 +4690,12 @@
           "low": 69.35,
           "trend": 69.35,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 69.14,
+          "trend": 69.14,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:08:25.015Z",
@@ -4555,14 +4723,14 @@
       "notes": "",
       "marketPrices": {
         "low": 44.9,
-        "trend": 67.22,
-        "dePrice": 67.22,
+        "trend": 67.23,
+        "dePrice": 67.23,
         "avg1": null,
         "avg7": null,
         "avg30": null,
         "avg": 65.16,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -4690,6 +4858,12 @@
           "low": 67.22,
           "trend": 67.22,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 67.23,
+          "trend": 67.23,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:07:57.705Z",
@@ -4716,15 +4890,15 @@
       "cardmarketUrl": "https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=30th%20Celebration%20Elite%20Trainer%20Box",
       "notes": "",
       "marketPrices": {
-        "low": 79.99,
-        "trend": 108.92,
-        "dePrice": 108.92,
+        "low": 80,
+        "trend": 108.67,
+        "dePrice": 108.67,
         "avg1": null,
         "avg7": null,
         "avg30": null,
         "avg": 107.5,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -4852,6 +5026,12 @@
           "low": 108.92,
           "trend": 108.92,
           "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 108.67,
+          "trend": 108.67,
+          "label": "Heute"
         }
       ],
       "createdAt": "2026-11-16T18:07:39.451Z",
@@ -4878,15 +5058,15 @@
       "cardmarketUrl": "https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=Mega%20Rayquaza%20ex%20%5BRoar%20of%20the%20Ruler%20%7C%20Storm%20Emeralda%5D",
       "notes": "",
       "marketPrices": {
-        "low": 149,
-        "trend": 253.74,
-        "dePrice": 253.74,
+        "low": 184.99,
+        "trend": 252.16,
+        "dePrice": 252.16,
         "avg1": 306.59,
         "avg7": 262.82,
         "avg30": 243.65,
         "avg": 243.82,
         "hasHoloPrices": false,
-        "updatedAt": "2026-12-31T02:45:54+0100"
+        "updatedAt": "2027-01-01T02:42:41+0100"
       },
       "priceHistory": [
         {
@@ -5013,6 +5193,12 @@
           "date": "2026-12-31",
           "low": 253.74,
           "trend": 253.74,
+          "label": "Heute"
+        },
+        {
+          "date": "2027-01-01",
+          "low": 252.16,
+          "trend": 252.16,
           "label": "Heute"
         }
       ],
